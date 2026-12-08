@@ -85,10 +85,10 @@ func (s Interpolated) parseFormula() (out []textChunck) {
 	return out
 }
 
-// parse extracts each parts of the interpolated string,
+// Parse extracts each parts of the interpolated string,
 // as well as parsing expressions found.
 // It returns an error for invalid expressions
-func (s Interpolated) parse() (TextParts, error) {
+func (s Interpolated) Parse() (TextParts, error) {
 	latex := splitByLaTeX(string(s))
 	var out TextParts
 	for _, c := range latex {
@@ -106,8 +106,8 @@ func (s Interpolated) parse() (TextParts, error) {
 	return out, nil
 }
 
-func (s Interpolated) instantiate(params expression.Vars) (client.TextLine, error) {
-	parsed, err := s.parse()
+func (s Interpolated) Instantiate(params expression.Vars) (client.TextLine, error) {
+	parsed, err := s.Parse()
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (s Interpolated) instantiate(params expression.Vars) (client.TextLine, erro
 // this will produce the expected output on the client if all the contents are to be displayed in the
 // same mode
 func (s Interpolated) InstantiateAndMerge(params expression.Vars) (string, error) {
-	parsed, err := s.parse()
+	parsed, err := s.Parse()
 	if err != nil {
 		return "", err
 	}

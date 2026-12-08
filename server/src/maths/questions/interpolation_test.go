@@ -46,7 +46,7 @@ func TestParseInterpolatedString(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		got, err := tt.args.parse()
+		got, err := tt.args.Parse()
 		if (err != nil) != tt.wantErr {
 			t.Errorf("Interpolated.Parse() error = %v, wantErr %v", err, tt.wantErr)
 			return
@@ -99,7 +99,7 @@ func Test_splitByExpression(t *testing.T) {
 
 func TestLatexOutput(t *testing.T) {
 	s := Interpolated(`$\overset{\rightarrow}{ &P& &P& }$`)
-	parts, err := s.parse()
+	parts, err := s.Parse()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,6 +195,5 @@ func Test_splitNumberField(t *testing.T) {
 		if gotOut := splitNumberField(tt.args); !reflect.DeepEqual(gotOut, tt.wantOut) {
 			t.Errorf("splitNumberField() = %v, want %v", gotOut, tt.wantOut)
 		}
-
 	}
 }

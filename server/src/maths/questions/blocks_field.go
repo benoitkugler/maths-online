@@ -119,7 +119,7 @@ func (f ExpressionFieldBlock) setupValidator(*ex.RandomParameters) (validator, e
 	if err != nil {
 		return nil, err
 	}
-	_, err = f.Label.parse()
+	_, err = f.Label.Parse()
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +158,7 @@ func (rf RadioFieldBlock) instantiate(params ex.Vars, ID int) (instance, error) 
 		ID:        ID,
 	}
 	for i, p := range rf.Proposals {
-		props, err := p.instantiate(params)
+		props, err := p.Instantiate(params)
 		if err != nil {
 			return nil, err
 		}
@@ -173,7 +173,7 @@ func (rf RadioFieldBlock) instantiate(params ex.Vars, ID int) (instance, error) 
 
 func (rf RadioFieldBlock) setupValidator(params *ex.RandomParameters) (validator, error) {
 	for _, p := range rf.Proposals {
-		_, err := p.parse()
+		_, err := p.Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -207,14 +207,14 @@ func (ol OrderedListFieldBlock) instantiate(params ex.Vars, ID int) (instance, e
 	}
 
 	for i, a := range ol.Answer {
-		out.Answer[i], err = a.instantiate(params)
+		out.Answer[i], err = a.Instantiate(params)
 		if err != nil {
 			return nil, err
 		}
 	}
 
 	for i, a := range ol.AdditionalProposals {
-		out.AdditionalProposals[i], err = a.instantiate(params)
+		out.AdditionalProposals[i], err = a.Instantiate(params)
 		if err != nil {
 			return nil, err
 		}
@@ -224,19 +224,19 @@ func (ol OrderedListFieldBlock) instantiate(params ex.Vars, ID int) (instance, e
 }
 
 func (ol OrderedListFieldBlock) setupValidator(*ex.RandomParameters) (validator, error) {
-	_, err := ol.Label.parse()
+	_, err := ol.Label.Parse()
 	if err != nil {
 		return nil, err
 	}
 
 	for _, a := range ol.Answer {
-		if _, err := a.parse(); err != nil {
+		if _, err := a.Parse(); err != nil {
 			return nil, err
 		}
 	}
 
 	for _, a := range ol.AdditionalProposals {
-		if _, err := a.parse(); err != nil {
+		if _, err := a.Parse(); err != nil {
 			return nil, err
 		}
 	}
@@ -697,7 +697,7 @@ func (v SetFieldBlock) setupValidator(*ex.RandomParameters) (validator, error) {
 	}
 
 	for _, set := range v.AdditionalSets {
-		_, err := set.parse()
+		_, err := set.Parse()
 		if err != nil {
 			return nil, err
 		}

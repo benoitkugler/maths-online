@@ -65,12 +65,12 @@ func (ProofInvalid) validate() error {
 }
 
 func (v ProofStatement) instantiate(params expression.Vars) (proofAssertionIns, error) {
-	out, err := v.Content.instantiate(params)
+	out, err := v.Content.Instantiate(params)
 	return proofStatementIns(out), err
 }
 
 func (v ProofStatement) validate() error {
-	_, err := v.Content.parse()
+	_, err := v.Content.Parse()
 	return err
 }
 
@@ -107,13 +107,13 @@ func (v ProofEquality) instantiate(params expression.Vars) (proofAssertionIns, e
 	}
 	var err error
 	for i, term := range members {
-		line, err := term.instantiate(params)
+		line, err := term.Instantiate(params)
 		if err != nil {
 			return nil, err
 		}
 		out.Terms[i] = line
 	}
-	out.Def, err = avecDef.instantiate(params)
+	out.Def, err = avecDef.Instantiate(params)
 	if err != nil {
 		return nil, err
 	}
@@ -128,12 +128,12 @@ func (v ProofEquality) validate() error {
 		if term == "" {
 			return errors.New("Les membres d'une égalité ne peuvent pas être vides.")
 		}
-		_, err := term.parse()
+		_, err := term.Parse()
 		if err != nil {
 			return err
 		}
 	}
-	if _, err := avecDef.parse(); err != nil {
+	if _, err := avecDef.Parse(); err != nil {
 		return err
 	}
 	return nil

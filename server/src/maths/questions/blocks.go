@@ -304,7 +304,7 @@ func (t TextBlock) expandFormulas() []Block {
 }
 
 func (t TextBlock) instantiate(params ex.Vars, _ int) (instance, error) {
-	parts, err := t.Parts.instantiate(params)
+	parts, err := t.Parts.Instantiate(params)
 	if err != nil {
 		return nil, err
 	}
@@ -317,7 +317,7 @@ func (t TextBlock) instantiate(params ex.Vars, _ int) (instance, error) {
 }
 
 func (t TextBlock) setupValidator(*ex.RandomParameters) (validator, error) {
-	_, err := t.Parts.parse()
+	_, err := t.Parts.Parse()
 	return noOpValidator{}, err
 }
 
@@ -346,7 +346,7 @@ type FormulaBlock struct {
 }
 
 func (f FormulaBlock) instantiate(params ex.Vars, _ int) (instance, error) {
-	parts, err := f.Parts.parse()
+	parts, err := f.Parts.Parse()
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +362,7 @@ func (f FormulaBlock) instantiate(params ex.Vars, _ int) (instance, error) {
 }
 
 func (f FormulaBlock) setupValidator(*ex.RandomParameters) (validator, error) {
-	_, err := f.Parts.parse()
+	_, err := f.Parts.Parse()
 	return noOpValidator{}, err
 }
 
@@ -423,7 +423,7 @@ func (vt VariationTableBlock) instantiate(params ex.Vars, _ int) (instance, erro
 }
 
 func (vt VariationTableBlock) setupValidatorVT() (variationTableValidator, error) {
-	label, err := vt.Label.parse()
+	label, err := vt.Label.Parse()
 	if err != nil {
 		return variationTableValidator{}, err
 	}
@@ -515,7 +515,7 @@ func (st SignTableBlock) setupValidator(*ex.RandomParameters) (validator, error)
 		}
 
 		var err error
-		labels[i], err = function.Label.parse()
+		labels[i], err = function.Label.Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -695,7 +695,7 @@ func (f FigureBlock) setupValidator(*ex.RandomParameters) (validator, error) {
 	out.references = make([]*ex.Expr, 0, 2*len(f.Drawings.Segments))
 	for _, seg := range f.Drawings.Segments {
 		// validate the syntax for the name, which support interpolation
-		_, err = Interpolated(seg.LabelName).parse()
+		_, err = Interpolated(seg.LabelName).Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -736,7 +736,7 @@ func (f FigureBlock) setupValidator(*ex.RandomParameters) (validator, error) {
 			return nil, err
 		}
 
-		_, err = Interpolated(circle.Legend).parse()
+		_, err = Interpolated(circle.Legend).Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -882,11 +882,11 @@ func (fg FunctionsGraphBlock) setupValidator(params *ex.RandomParameters) (valid
 	}
 	for i, area := range fg.Areas {
 		var err error
-		out.areas[i].top, err = area.Top.parse()
+		out.areas[i].top, err = area.Top.Parse()
 		if err != nil {
 			return nil, err
 		}
-		out.areas[i].bottom, err = area.Bottom.parse()
+		out.areas[i].bottom, err = area.Bottom.Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -900,12 +900,12 @@ func (fg FunctionsGraphBlock) setupValidator(params *ex.RandomParameters) (valid
 		}
 	}
 	for i, point := range fg.Points {
-		_, err := point.Legend.parse() // check the syntax for the legend
+		_, err := point.Legend.Parse() // check the syntax for the legend
 		if err != nil {
 			return nil, err
 		}
 
-		out.points[i].fnLabel, err = point.Function.parse()
+		out.points[i].fnLabel, err = point.Function.Parse()
 		if err != nil {
 			return nil, err
 		}
@@ -1172,7 +1172,7 @@ func (tf TreeBlock) instantiateT(params ex.Vars) (TreeInstance, error) {
 	}
 	for i, p := range tf.EventsProposals {
 		var err error
-		out.EventsProposals[i], err = p.instantiate(params)
+		out.EventsProposals[i], err = p.Instantiate(params)
 		if err != nil {
 			return TreeInstance{}, err
 		}
@@ -1211,7 +1211,7 @@ func (tf TreeBlock) instantiateT(params ex.Vars) (TreeInstance, error) {
 func (tf TreeBlock) setupValidator(params *ex.RandomParameters) (validator, error) {
 	// check events syntax
 	for _, event := range tf.EventsProposals {
-		_, err := event.parse()
+		_, err := event.Parse()
 		if err != nil {
 			return nil, err
 		}

@@ -300,7 +300,7 @@ func newFunctionValidator(fn FunctionDefinition, params *expression.RandomParame
 		return functionValidator{}, fmt.Errorf("La variable <b>%s</b> est déjà utilisée dans les paramètres aléatoires.", fn.Variable)
 	}
 
-	_, err = fn.Decoration.Label.parse()
+	_, err = fn.Decoration.Label.Parse()
 	if err != nil {
 		return functionValidator{}, err
 	}
