@@ -346,7 +346,7 @@ func (v functionsGraphValidator) validate(vars expression.Vars) error {
 	// so that area references can't be ambiguous
 	byNames := make(map[string][]expression.Domain)
 	for _, fn := range v.functions {
-		label, err := fn.label.instantiateAndMerge(vars)
+		label, err := fn.label.InstantiateAndMerge(vars)
 		if err != nil {
 			return err
 		}

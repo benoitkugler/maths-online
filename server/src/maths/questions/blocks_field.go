@@ -100,7 +100,7 @@ func (f ExpressionFieldBlock) instantiate(params ex.Vars, ID int) (instance, err
 		showFractionHelp = f.ShowFractionHelp && answerExpr.IsFraction()
 	}
 
-	label, err := f.Label.instantiateAndMerge(params)
+	label, err := f.Label.InstantiateAndMerge(params)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +201,7 @@ func (ol OrderedListFieldBlock) instantiate(params ex.Vars, ID int) (instance, e
 	}
 
 	var err error
-	out.Label, err = ol.Label.instantiateAndMerge(params)
+	out.Label, err = ol.Label.InstantiateAndMerge(params)
 	if err != nil {
 		return nil, err
 	}
@@ -674,7 +674,7 @@ func (v SetFieldBlock) instantiate(params ex.Vars, ID int) (instance, error) {
 	}
 	// add the sets to the answer
 	for _, s := range v.AdditionalSets {
-		setLatex, err := s.instantiateAndMerge(params)
+		setLatex, err := s.InstantiateAndMerge(params)
 		if err != nil {
 			return nil, err
 		}

@@ -397,7 +397,7 @@ func (vt VariationTableBlock) instantiateVT(params ex.Vars) (VariationTableInsta
 	}
 
 	var err error
-	out.Label, err = vt.Label.instantiateAndMerge(params)
+	out.Label, err = vt.Label.InstantiateAndMerge(params)
 	if err != nil {
 		return out, err
 	}
@@ -490,7 +490,7 @@ func (st SignTableBlock) instantiateST(params ex.Vars) (SignTableInstance, error
 		out.Xs[i].Substitute(params)
 	}
 	for i, fn := range st.Functions {
-		label, err := fn.Label.instantiateAndMerge(params)
+		label, err := fn.Label.InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
@@ -587,7 +587,7 @@ func (f FigureBlock) instantiateF(params ex.Vars) (FigureInstance, error) {
 	for i, s := range f.Drawings.Segments {
 		instance := repere.Segment(s)
 
-		instance.LabelName, err = Interpolated(s.LabelName).instantiateAndMerge(params)
+		instance.LabelName, err = Interpolated(s.LabelName).InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
@@ -622,7 +622,7 @@ func (f FigureBlock) instantiateF(params ex.Vars) (FigureInstance, error) {
 	}
 
 	for i, circle := range f.Drawings.Circles {
-		legend, err := Interpolated(circle.Legend).instantiateAndMerge(params)
+		legend, err := Interpolated(circle.Legend).InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
@@ -807,19 +807,19 @@ func (fg FunctionDefinition) instantiate(params ex.Vars) (_ ex.FunctionDefinitio
 		return
 	}
 
-	label, err := fg.Decoration.Label.instantiateAndMerge(params)
+	label, err := fg.Decoration.Label.InstantiateAndMerge(params)
 	if err != nil {
 		return
 	}
 
 	return ex.FunctionDefinition{
-			FunctionExpr: fnExpr,
-			From:         fromV,
-			To:           toV,
-		}, functiongrapher.FunctionDecoration{
-			Label: label,
-			Color: fg.Decoration.Color,
-		}, nil
+		FunctionExpr: fnExpr,
+		From:         fromV,
+		To:           toV,
+	}, functiongrapher.FunctionDecoration{
+		Label: label,
+		Color: fg.Decoration.Color,
+	}, nil
 }
 
 type FunctionArea struct {
@@ -1004,11 +1004,11 @@ func (fg FunctionsGraphBlock) instantiateG(params ex.Vars) (FunctionsGraphInstan
 
 	// instantiate areas
 	for _, area := range fg.Areas {
-		topLabel, err := area.Top.instantiateAndMerge(params)
+		topLabel, err := area.Top.InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
-		bottomLabel, err := area.Bottom.instantiateAndMerge(params)
+		bottomLabel, err := area.Bottom.InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
@@ -1049,7 +1049,7 @@ func (fg FunctionsGraphBlock) instantiateG(params ex.Vars) (FunctionsGraphInstan
 
 	// instantiate points
 	for _, point := range fg.Points {
-		legend, err := point.Legend.instantiateAndMerge(params)
+		legend, err := point.Legend.InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
@@ -1059,7 +1059,7 @@ func (fg FunctionsGraphBlock) instantiateG(params ex.Vars) (FunctionsGraphInstan
 			return out, err
 		}
 		// select the curve containing x (guarded by the validation)
-		fnLabel, err := point.Function.instantiateAndMerge(params)
+		fnLabel, err := point.Function.InstantiateAndMerge(params)
 		if err != nil {
 			return out, err
 		}
