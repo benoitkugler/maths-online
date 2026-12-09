@@ -44,6 +44,12 @@ func TestParseInterpolatedString(t *testing.T) {
 				{Content: "]2; 10[", Kind: Expression},
 			}, false,
 		},
+		// expression with forced evaluation
+		{
+			"&=A+1&", TextParts{
+				{Content: "A+1", Kind: Expression, forceEval: true},
+			}, false,
+		},
 	}
 	for _, tt := range tests {
 		got, err := tt.args.Parse()
@@ -109,6 +115,43 @@ func TestLatexOutput(t *testing.T) {
 	}
 	if len(sample) != 1 {
 		t.Fatal(len(sample))
+	}
+}
+
+func TestInstantiateForcedEvaluation(t *testing.T) {
+	vars := expression.Vars{expression.NewVar('A'): expression.NewNb(3)}
+	tests := []struct {
+		in   Interpolated
+		want string
+	}{
+		{"&A+1&", "3 + 1"},
+		{"&=A+1&", "4"},
+		{`$\frac{&=A+1&}{2}$`, `\frac{4}{2}`},
+	}
+	for _, tt := range tests {
+		got, err := tt.in.InstantiateAndMerge(vars)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != tt.want {
+			t.Errorf("%q: got %q, want %q", tt.in, got, tt.want)
+		}
+	}
+
+	// evaluation preserves exact rationals
+	vars = expression.Vars{expression.NewVar('A'): expression.MustParse("1/3")}
+	got, err := Interpolated("&=A+1&").InstantiateAndMerge(vars)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `\frac{4}{3}`; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	// forced evaluation fails if a variable remains free
+	vars = expression.Vars{expression.NewVar('A'): expression.NewNb(3)}
+	if _, err := Interpolated("&=A+n&").InstantiateAndMerge(vars); err == nil {
+		t.Fatal("expected an error for a free variable")
 	}
 }
 

@@ -187,10 +187,12 @@ func (qu Enonce) InstantiateWith(params ex.Vars) (EnonceInstance, error) {
 	return enonce, nil
 }
 
-// TextPart is either a plain text, a LaTeX code or an expression
+// TextPart is either a plain text, a LaTeX code or an expression.
+// forceEval is set by Interpolated.Parse for expressions prefixed with '='.
 type TextPart struct {
-	Content string
-	Kind    TextKind
+	Content   string
+	Kind      TextKind
+	forceEval bool
 }
 
 func NewPText(content string) TextPart {
@@ -217,6 +219,17 @@ func (tp TextPart) instantiate(params ex.Vars) (client.TextOrMath, error) {
 			return client.TextOrMath{}, err
 		}
 		expr.Substitute(params)
+		if tp.forceEval {
+			e, ok := expr.(*ex.Expr)
+			if !ok {
+				return client.TextOrMath{}, fmt.Errorf("%T cannot be evaluated", expr)
+			}
+			evaluated, err := e.EvaluateToExpr(params)
+			if err != nil {
+				return client.TextOrMath{}, err
+			}
+			return client.TextOrMath{Text: evaluated.AsLaTeX(), IsMath: true}, nil
+		}
 		return client.TextOrMath{Text: expr.AsLaTeX(), IsMath: true}, nil
 	default:
 		panic(exhaustiveTextKind)

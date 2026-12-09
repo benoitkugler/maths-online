@@ -20,32 +20,32 @@ simplification before printing; `Evaluate` returns a numeric value.
 
 ### Numbers
 
-| Input | Meaning |
-| --- | --- |
-| `42`, `3.14`, `3,14` | integers and decimals; `.` and `,` are both accepted as decimal separators |
-| `3 / 5` | fractions are written with `/` and kept as exact rationals internally |
-| `inf`, `Inf`, `INF`, `-inf` | infinity; there is no `NaN` literal |
+| Input                       | Meaning                                                                    |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `42`, `3.14`, `3,14`        | integers and decimals; `.` and `,` are both accepted as decimal separators |
+| `3 / 5`                     | fractions are written with `/` and kept as exact rationals internally      |
+| `inf`, `Inf`, `INF`, `-inf` | infinity; there is no `NaN` literal                                        |
 
 Scientific notation is **not** supported: `1e3` is read as `1 * e * 3` (implicit
 multiplication with the constant `e`).
 
 ### Constants
 
-| Input | Name |
-| --- | --- |
-| `pi`, `π` | π |
-| `e` | Euler's number (lowercase only) |
+| Input     | Name                            |
+| --------- | ------------------------------- |
+| `pi`, `π` | π                               |
+| `e`       | Euler's number (lowercase only) |
 
 There is no imaginary-unit constant.
 
 ### Variables and indices
 
-* A variable is a single Unicode letter (`x`, `A`, `λ`, …). Multi-letter names are
+- A variable is a single Unicode letter (`x`, `A`, `λ`, …). Multi-letter names are
   not variables: `lr` is parsed as `l * r`.
-* `x_1`, `x_AB` are short indices (ASCII letters and digits after `_`).
-* `x_{expr}` is a braced index, where `expr` is a full expression. It is a
+- `x_1`, `x_AB` are short indices (ASCII letters and digits after `_`).
+- `x_{expr}` is a braced index, where `expr` is a full expression. It is a
   distinct AST node from a short index and cannot be evaluated as a number.
-* `"anything"` is a quoted custom symbol; it is used for LaTeX snippets such as
+- `"anything"` is a quoted custom symbol; it is used for LaTeX snippets such as
   `"\ge"` and for the sequence-expansion markers below.
 
 Variables are looked up in `Vars` maps keyed by `Variable` values; use `NewVar`
@@ -71,24 +71,24 @@ Precedence follows the order below (lowest first); all operators are
 left-associative except `^`, which is right-associative (`a^b^c = a^(b^c)`).
 Parentheses `(...)` override precedence.
 
-| Input | Name | Arity | Notes |
-| --- | --- | --- | --- |
-| `==` | equality | binary | A single `=` is invalid. Yields `1` or `0` |
-| `>=` | greater or equal | binary | Yields `1` or `0` |
-| `>` | greater | binary | Yields `1` or `0` |
-| `<=` | lesser or equal | binary | Yields `1` or `0` |
-| `<` | lesser | binary | Yields `1` or `0` |
-| `+`, `＋` | addition | binary / prefix | Unary `+` is allowed |
-| `-`, `−` | subtraction | binary / prefix | Unary negation is allowed |
-| `*`, `×` | multiplication | binary | May be omitted, see above |
-| `/`, `÷` | division | binary | Exact rationals are preserved |
-| `%` | modulo | binary | Integer operands; non-integers yield `0` |
-| `//` | integer quotient | binary | Integer operands; non-integers yield `0` |
-| `^` | power | binary | Right-associative; `x^-3` is accepted |
-| `!` | factorial | postfix | Integer operand; non-integers yield `0` |
-| `∪` | union | binary | Set operator |
-| `∩` | intersection | binary | Set operator |
-| `¬` | complement | prefix | Set complement; printed as an overlined set in LaTeX |
+| Input     | Name             | Arity           | Notes                                                |
+| --------- | ---------------- | --------------- | ---------------------------------------------------- |
+| `==`      | equality         | binary          | A single `=` is invalid. Yields `1` or `0`           |
+| `>=`      | greater or equal | binary          | Yields `1` or `0`                                    |
+| `>`       | greater          | binary          | Yields `1` or `0`                                    |
+| `<=`      | lesser or equal  | binary          | Yields `1` or `0`                                    |
+| `<`       | lesser           | binary          | Yields `1` or `0`                                    |
+| `+`, `＋` | addition         | binary / prefix | Unary `+` is allowed                                 |
+| `-`, `−`  | subtraction      | binary / prefix | Unary negation is allowed                            |
+| `*`, `×`  | multiplication   | binary          | May be omitted, see above                            |
+| `/`, `÷`  | division         | binary          | Exact rationals are preserved                        |
+| `%`       | modulo           | binary          | Integer operands; non-integers yield `0`             |
+| `//`      | integer quotient | binary          | Integer operands; non-integers yield `0`             |
+| `^`       | power            | binary          | Right-associative; `x^-3` is accepted                |
+| `!`       | factorial        | postfix         | Integer operand; non-integers yield `0`              |
+| `∪`       | union            | binary          | Set operator                                         |
+| `∩`       | intersection     | binary          | Set operator                                         |
+| `¬`       | complement       | prefix          | Set complement; printed as an overlined set in LaTeX |
 
 Superscript digits `²`, `³`, `⁴`… are accepted as powers: `x²` means `x^2`.
 
@@ -101,24 +101,24 @@ and can be combined arithmetically. In a set context, `-` denotes set difference
 Regular functions are case-sensitive and take exactly one parenthesized
 argument (`sqrt(2)`, not `sqrt 2`).
 
-| Input | Meaning |
-| --- | --- |
-| `log`, `ln` | natural logarithm |
-| `exp` | exponential; `e^x` is normalized to `exp(x)` |
-| `sin`, `cos`, `tan` | trigonometric functions |
-| `asin`, `arcsin` | inverse sine |
-| `acos`, `arccos` | inverse cosine |
-| `atan`, `arctan` | inverse tangent |
-| `abs` | absolute value |
-| `floor` | floor (integer part) |
-| `sqrt` | square root |
-| `sgn` | sign: `-1`, `0` or `1` |
-| `isPrime`, `isprime` | primality test: `1` or `0` |
-| `forceDecimal`, `forcedecimal` | force fractions to display as decimals |
-| `det` | determinant of a matrix |
-| `trace` | trace of a matrix |
-| `inv`, `inverse` | inverse of a matrix |
-| `trans`, `transpose` | transpose of a matrix |
+| Input                          | Meaning                                      |
+| ------------------------------ | -------------------------------------------- |
+| `log`, `ln`                    | natural logarithm                            |
+| `exp`                          | exponential; `e^x` is normalized to `exp(x)` |
+| `sin`, `cos`, `tan`            | trigonometric functions                      |
+| `asin`, `arcsin`               | inverse sine                                 |
+| `acos`, `arccos`               | inverse cosine                               |
+| `atan`, `arctan`               | inverse tangent                              |
+| `abs`                          | absolute value                               |
+| `floor`                        | floor (integer part)                         |
+| `sqrt`                         | square root                                  |
+| `sgn`                          | sign: `-1`, `0` or `1`                       |
+| `isPrime`, `isprime`           | primality test: `1` or `0`                   |
+| `forceDecimal`, `forcedecimal` | force fractions to display as decimals       |
+| `det`                          | determinant of a matrix                      |
+| `trace`                        | trace of a matrix                            |
+| `inv`, `inverse`               | inverse of a matrix                          |
+| `trans`, `transpose`           | transpose of a matrix                        |
 
 `round` has a different signature: `round(expr ; digits)`, where `digits` is a
 non-negative integer. The `;` and the digit count are mandatory.
@@ -131,22 +131,22 @@ they are not reduced by plain numeric evaluation.
 Special functions are case-insensitive (`RANDINT` works) and their arguments
 are separated by **semicolons**, never commas.
 
-| Input | Arguments | Meaning |
-| --- | --- | --- |
-| `randInt` | `randInt(a; b)` | uniform random integer in `[a; b]` with integer bounds (`a <= b`) |
-| `randPrime` | `randPrime(a; b)` | random prime in `[a; b]`, with `a >= 0` and at least one prime in range |
-| `randChoice` | `randChoice(e1; e2; ...)` | random choice among expressions (at least one) |
-| `randMatrix` | `randMatrix(rows; cols; min; max)` | random integer matrix; sizes in `[1; 100]`; resolved at instantiation |
-| `choiceFrom` | `choiceFrom(e1; ...; selector)` | selects the `selector`-th argument using a 1-based integer selector |
-| `randDecDen` | `randDecDen()` or `randDecDen(min; max)` | denominator of a terminating decimal; defaults to `[1; 100]` |
-| `min`, `max` | `min(e1; e2; ...)` | minimum / maximum of the evaluated arguments (at least one) |
-| `sum` | `sum(k; start; end; expr)` | sum of `expr` over integer `k` from `start` to `end` |
-| `prod` | `prod(k; start; end; expr)` | product of `expr` over integer `k` |
-| `union` | `union(k; start; end; expr)` | big union over `k` |
-| `inter` | `inter(k; start; end; expr)` | big intersection over `k` |
-| `coeff` | `coeff(matrix; row; col)` | matrix coefficient, with 1-based row and column |
-| `set` | `set(matrix; row; col; value)` | update a matrix entry (1-based); applied at instantiation |
-| `binom` | `binom(k; n)` | binomial coefficient C(n, k) |
+| Input        | Arguments                                | Meaning                                                                 |
+| ------------ | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `randInt`    | `randInt(a; b)`                          | uniform random integer in `[a; b]` with integer bounds (`a <= b`)       |
+| `randPrime`  | `randPrime(a; b)`                        | random prime in `[a; b]`, with `a >= 0` and at least one prime in range |
+| `randChoice` | `randChoice(e1; e2; ...)`                | random choice among expressions (at least one)                          |
+| `randMatrix` | `randMatrix(rows; cols; min; max)`       | random integer matrix; sizes in `[1; 100]`; resolved at instantiation   |
+| `choiceFrom` | `choiceFrom(e1; ...; selector)`          | selects the `selector`-th argument using a 1-based integer selector     |
+| `randDecDen` | `randDecDen()` or `randDecDen(min; max)` | denominator of a terminating decimal; defaults to `[1; 100]`            |
+| `min`, `max` | `min(e1; e2; ...)`                       | minimum / maximum of the evaluated arguments (at least one)             |
+| `sum`        | `sum(k; start; end; expr)`               | sum of `expr` over integer `k` from `start` to `end`                    |
+| `prod`       | `prod(k; start; end; expr)`              | product of `expr` over integer `k`                                      |
+| `union`      | `union(k; start; end; expr)`             | big union over `k`                                                      |
+| `inter`      | `inter(k; start; end; expr)`             | big intersection over `k`                                               |
+| `coeff`      | `coeff(matrix; row; col)`                | matrix coefficient, with 1-based row and column                         |
+| `set`        | `set(matrix; row; col; value)`           | update a matrix entry (1-based); applied at instantiation               |
+| `binom`      | `binom(k; n)`                            | binomial coefficient C(n, k)                                            |
 
 The sequence functions (`sum`, `prod`, `union`, `inter`) take 4 or 5 arguments.
 The optional fifth argument is the quoted marker `"expand"` or `"expand-eval"`;
@@ -158,12 +158,12 @@ each term.
 `ParseCompound` extends `Parse` with collections. Arguments inside a collection
 are separated by `;`, and nested collections are not supported.
 
-| Input | Meaning |
-| --- | --- |
-| `(a ; b ; c)` | vector; `(2;)` is a one-element vector, while `(2)` is a parenthesized expression |
-| `{a ; b ; c}` | set |
-| `[a; b]`, `]a; b]`, `[a; b[`, `]a; b[` | interval, with open or closed endpoints (`inf` allowed) |
-| `[[a; b]; [c; d]]` | matrix; rows are separated by `;` and must all have the same length |
+| Input                                  | Meaning                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `(a ; b ; c)`                          | vector; `(2;)` is a one-element vector, while `(2)` is a parenthesized expression |
+| `{a ; b ; c}`                          | set                                                                               |
+| `[a; b]`, `]a; b]`, `[a; b[`, `]a; b[` | interval, with open or closed endpoints (`inf` allowed)                           |
+| `[[a; b]; [c; d]]`                     | matrix; rows are separated by `;` and must all have the same length               |
 
 Sets support the `∪`, `∩` and `¬` operators above. There is no conditional or
 piecewise syntax in the expression grammar; comparisons plus `choiceFrom` /
@@ -227,6 +227,30 @@ Variables that remain free, such as `n` above, stay symbolic in `vars`;
 otherwise. `Vars.CompleteFrom` can add missing bindings to a set of resolved
 parameters.
 
+## Interpolation (in the `questions` package)
+
+`questions.Interpolated` renders text with `$...$` (static LaTeX), `$$...$$`
+(formula block), `#...#` (number field) and `&...&` (expression) delimiters.
+An `&...&` part is parsed, its parameters are substituted, and the result is
+printed as LaTeX — but the arithmetic is not folded, so with `A = 3`:
+
+```
+&A+1&     → 3 + 1
+```
+
+Prefix the expression with `=` to force evaluation after substitution:
+
+```
+&=A+1&                 → 4
+$\frac{&=A+1&}{2}$     → \frac{4}{2}
+```
+
+Forced evaluation uses `Expr.EvaluateToExpr`, so exact fractions are kept
+(`A = 1/3` gives `4/3`). It returns an error if the expression still depends
+on a free variable. The `=` marker lives at the interpolation layer,
+not in the expression grammar. See `questions.Interpolated.Parse` and
+`TextPart.instantiate` for the implementation.
+
 ## Intrinsic definitions
 
 `RandomParameters.ParseIntrinsic` is another way of defining parameters. It
@@ -244,11 +268,11 @@ a, b = number_pair_prod(2)
 This file is a syntax reference, not a duplicate of the implementation. The
 canonical definitions are:
 
-* operators, functions, constants: `ast.go` (`operator`, `function`, `constant` enums)
-* special functions and accepted spellings: `tokenizer.go` (`specialFunctionKind`,
+- operators, functions, constants: `ast.go` (`operator`, `function`, `constant` enums)
+- special functions and accepted spellings: `tokenizer.go` (`specialFunctionKind`,
   `tryReadSpecialFunction`, `tryReadFunction`, `tryReadConstant`, `isOperator`)
-* grammar and argument validation: `parser.go`, `compound.go`, `intrinsic_parse.go`
-* evaluation semantics: `eval.go`, `sets.go`, `matrices.go`, `instantiation.go`
+- grammar and argument validation: `parser.go`, `compound.go`, `intrinsic_parse.go`
+- evaluation semantics: `eval.go`, `sets.go`, `matrices.go`, `instantiation.go`
 
 The test files (`parser_test.go`, `tokenizer_test.go`, `printer_test.go`,
 `compound_test.go`, `intrinsic_parse_test.go`, `eval_test.go`) are the executable

@@ -97,6 +97,17 @@ func (expr *Expr) Evaluate(vars Vars) (float64, error) {
 	return expr.evalFloat(resolver)
 }
 
+// EvaluateToExpr evaluates expr with the given bindings and returns the result
+// as an expression. Exact rational results are preserved, and random functions
+// are evaluated only once.
+func (expr *Expr) EvaluateToExpr(vars Vars) (*Expr, error) {
+	v, err := expr.evalReal(vars.resolver())
+	if err != nil {
+		return nil, err
+	}
+	return v.toExpr(), nil
+}
+
 type ErrMissingVariable struct {
 	Missing Variable
 }

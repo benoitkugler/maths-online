@@ -11,7 +11,11 @@ import (
 // Interpolated is a string with $<static math>$ or &<expression>&
 // delimiters, with && are allowed in $$.
 // Also, $$ ... $$ may be used to define a FormulaBlock, and
-// # ... # to define NumberFieldBlock
+// # ... # to define NumberFieldBlock.
+//
+// An expression part starting with =, such as &=A+1&, is evaluated after
+// parameter substitution and the resulting value is displayed instead of the
+// symbolic expression.
 type Interpolated string
 
 const (
@@ -92,16 +96,19 @@ func (s Interpolated) Parse() (TextParts, error) {
 	latex := splitByLaTeX(string(s))
 	var out TextParts
 	for _, c := range latex {
-		newChunks := splitByExpression(c)
-		for _, part := range newChunks {
+		for _, part := range splitByExpression(c) {
+			if part.Kind == Expression && strings.HasPrefix(part.Content, "=") {
+				part.Content = part.Content[1:]
+				part.forceEval = true
+			}
 			if part.Kind == Expression {
 				_, err := expression.ParseCompound(part.Content)
 				if err != nil {
 					return nil, err
 				}
 			}
+			out = append(out, part)
 		}
-		out = append(out, newChunks...)
 	}
 	return out, nil
 }
