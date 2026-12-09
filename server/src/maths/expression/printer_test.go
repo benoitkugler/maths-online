@@ -298,6 +298,12 @@ func TestInstantiateMinusZero(t *testing.T) {
 	tu.Assert(t, instance.String() == "0")
 }
 
+func TestInstantiateZeroPower(t *testing.T) {
+	expr := mustParse(t, "l*r^n")
+	expr.Substitute(Vars{NewVar('r'): newNb(0)})
+	tu.Assert(t, expr.String() == "0")
+}
+
 func TestOmitTimes(t *testing.T) {
 	e := mustParse(t, "2u_{n}")
 	if latex := e.AsLaTeX(); strings.Contains(latex, "\\times") {

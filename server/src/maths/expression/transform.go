@@ -450,6 +450,8 @@ func (expr *Expr) simplify0And1() {
 			*expr = *left
 		} else if left.atom == Number(1) { // 1 ^ x = 1
 			*expr = Expr{atom: Number(1)}
+		} else if left.atom == Number(0) { // 0 ^ x = 0
+			*expr = Expr{atom: Number(0)}
 		}
 	case factorial:
 		if left.atom == Number(1) || left.atom == Number(0) { // 0! = 1, 1! = 1

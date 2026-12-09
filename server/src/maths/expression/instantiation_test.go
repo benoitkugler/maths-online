@@ -390,3 +390,16 @@ func TestBug353(t *testing.T) {
 	// 'got' is evaluated, not 'exp'
 	tu.Assert(t, !AreExpressionsEquivalent(exp, got, SimpleSubstitutions))
 }
+
+func TestInstantiateZeroPowerViaParameters(t *testing.T) {
+	params := NewRandomParameters()
+	err := params.ParseVariable(NewVar('r'), "0")
+	tu.AssertNoErr(t, err)
+	err = params.ParseVariable(NewVar('u'), "l*r^n")
+	tu.AssertNoErr(t, err)
+
+	vars, err := params.Instantiate()
+	tu.AssertNoErr(t, err)
+
+	tu.Assert(t, vars[NewVar('u')].String() == "0")
+}
