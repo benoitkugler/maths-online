@@ -218,18 +218,18 @@ func (tp TextPart) instantiate(params ex.Vars) (client.TextOrMath, error) {
 		if err != nil {
 			return client.TextOrMath{}, err
 		}
-		expr.Substitute(params)
 		if tp.forceEval {
 			e, ok := expr.(*ex.Expr)
 			if !ok {
 				return client.TextOrMath{}, fmt.Errorf("%T cannot be evaluated", expr)
 			}
-			evaluated, err := e.EvaluateToExpr(params)
+			evaluated, err := e.PartialEvaluate(params)
 			if err != nil {
 				return client.TextOrMath{}, err
 			}
 			return client.TextOrMath{Text: evaluated.AsLaTeX(), IsMath: true}, nil
 		}
+		expr.Substitute(params)
 		return client.TextOrMath{Text: expr.AsLaTeX(), IsMath: true}, nil
 	default:
 		panic(exhaustiveTextKind)

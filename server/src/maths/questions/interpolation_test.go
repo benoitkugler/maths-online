@@ -127,6 +127,8 @@ func TestInstantiateForcedEvaluation(t *testing.T) {
 		{"&A+1&", "3 + 1"},
 		{"&=A+1&", "4"},
 		{`$\frac{&=A+1&}{2}$`, `\frac{4}{2}`},
+		{"&=A+n&", "3 + n"},
+		{"&=(A+1)*2^n&", `4 \times {2}^{n}`},
 	}
 	for _, tt := range tests {
 		got, err := tt.in.InstantiateAndMerge(vars)
@@ -148,10 +150,14 @@ func TestInstantiateForcedEvaluation(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 
-	// forced evaluation fails if a variable remains free
-	vars = expression.Vars{expression.NewVar('A'): expression.NewNb(3)}
-	if _, err := Interpolated("&=A+n&").InstantiateAndMerge(vars); err == nil {
-		t.Fatal("expected an error for a free variable")
+	// free variables stay symbolic while everything else is evaluated
+	vars = expression.Vars{expression.NewVar('A'): expression.NewNb(2)}
+	got, err = Interpolated("&=(A+1)*2^n&").InstantiateAndMerge(vars)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `3 \times {2}^{n}`; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

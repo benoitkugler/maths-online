@@ -97,15 +97,17 @@ func (expr *Expr) Evaluate(vars Vars) (float64, error) {
 	return expr.evalFloat(resolver)
 }
 
-// EvaluateToExpr evaluates expr with the given bindings and returns the result
-// as an expression. Exact rational results are preserved, and random functions
-// are evaluated only once.
-func (expr *Expr) EvaluateToExpr(vars Vars) (*Expr, error) {
-	v, err := expr.evalReal(vars.resolver())
+// PartialEvaluate substitutes the variables bound in vars and evaluates every
+// sub-expression that can be evaluated, leaving free variables symbolic.
+// Exact rational results are preserved, and random functions are evaluated
+// only once.
+func (expr *Expr) PartialEvaluate(vars Vars) (*Expr, error) {
+	out, err := expr.instantiate(vars.resolver())
 	if err != nil {
 		return nil, err
 	}
-	return v.toExpr(), nil
+	out.DefaultSimplify()
+	return out, nil
 }
 
 type ErrMissingVariable struct {

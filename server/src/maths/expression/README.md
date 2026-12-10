@@ -241,15 +241,17 @@ printed as LaTeX — but the arithmetic is not folded, so with `A = 3`:
 Prefix the expression with `=` to force evaluation after substitution:
 
 ```
-&=A+1&                 → 4
-$\frac{&=A+1&}{2}$     → \frac{4}{2}
+&=A+1&                 → 4               (A = 3)
+$\frac{&=A+1&}{2}$     → \frac{4}{2}     (A = 3)
+&=(A+1)*2^n&           → 3*2^n           (A = 2, n free)
 ```
 
-Forced evaluation uses `Expr.EvaluateToExpr`, so exact fractions are kept
-(`A = 1/3` gives `4/3`). It returns an error if the expression still depends
-on a free variable. The `=` marker lives at the interpolation layer,
-not in the expression grammar. See `questions.Interpolated.Parse` and
-`TextPart.instantiate` for the implementation.
+Forced evaluation is partial: bound parameters are substituted and every
+sub-expression that can be evaluated is folded, while free variables remain
+symbolic. Exact fractions are kept (`A = 1/3` gives `4/3`). The `=` marker
+lives at the interpolation layer, not in the expression grammar. See
+`questions.Interpolated.Parse` and `TextPart.instantiate` for the
+implementation, and `Expr.PartialEvaluate` for the evaluation logic.
 
 ## Intrinsic definitions
 

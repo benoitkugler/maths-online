@@ -18,6 +18,29 @@ func TestEvalMissingVariable(t *testing.T) {
 	_ = err.Error()
 }
 
+func TestExpression_PartialEvaluate(t *testing.T) {
+	tests := []struct {
+		expr string
+		vars Vars
+		want string
+	}{
+		{"(A+1)*2^n", Vars{NewVar('A'): NewNb(2)}, `3 \times {2}^{n}`},
+		{"A+1", Vars{NewVar('A'): NewNb(3)}, "4"},
+		{"1/3+A", Vars{NewVar('A'): MustParse("1/3")}, `\frac{2}{3}`},
+		{"n+1", nil, "n + 1"},
+	}
+	for _, tt := range tests {
+		e := mustParse(t, tt.expr)
+		got, err := e.PartialEvaluate(tt.vars)
+		if err != nil {
+			t.Fatalf("%s: %v", tt.expr, err)
+		}
+		if out := got.AsLaTeX(); out != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.expr, out, tt.want)
+		}
+	}
+}
+
 func TestRoundFloat(t *testing.T) {
 	tests := []struct {
 		args float64
