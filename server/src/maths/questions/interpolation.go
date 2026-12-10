@@ -161,15 +161,19 @@ func (s Interpolated) InstantiateAndMerge(params expression.Vars) (string, error
 }
 
 var (
-	reLaTeX      = regexp.MustCompile(`\$([^$]+)\$`)
-	reExpression = regexp.MustCompile(`&([^&\n]+)&`)
-	reDisplayMath = regexp.MustCompile(`(?s)\\[.*?\\\\\\]`)
+	reLaTeX       = regexp.MustCompile(`\$([^$]+)\$`)
+	reExpression  = regexp.MustCompile(`&([^&\n]+)&`)
+	reDisplayMath = regexp.MustCompile(`(?s)\\\[.*?\\\]`)
 )
 
 func splitByRegexp(re *regexp.Regexp, s string, kindMatch, kindDefault TextKind) (out []TextPart) {
 	var cursor int
 	for _, indexes := range re.FindAllStringSubmatchIndex(s, -1) {
-		startOuter, endOuter, startInner, endInner := indexes[0], indexes[1], indexes[2], indexes[3]
+		startOuter, endOuter := indexes[0], indexes[1]
+		startInner, endInner := startOuter, endOuter
+		if len(indexes) >= 4 { // the pattern has a capture group
+			startInner, endInner = indexes[2], indexes[3]
+		}
 		if startOuter > cursor {
 			out = append(out, TextPart{Content: s[cursor:startOuter], Kind: kindDefault})
 		}

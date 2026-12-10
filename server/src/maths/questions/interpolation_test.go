@@ -96,6 +96,28 @@ func Test_splitByLaTeX(t *testing.T) {
 	}
 }
 
+func Test_splitByDisplayMath(t *testing.T) {
+	tests := []struct {
+		args string
+		want []TextPart
+	}{
+		// a line break is not display math
+		{`a \\ b`, []TextPart{{Content: `a \\ b`}}},
+		{`a \. b`, []TextPart{{Content: `a \. b`}}},
+		{`\[ x \]`, []TextPart{{Content: `\[ x \]`, rawMath: true}}},
+		{`a \[ x \] b`, []TextPart{
+			{Content: `a `},
+			{Content: `\[ x \]`, rawMath: true},
+			{Content: ` b`},
+		}},
+	}
+	for _, tt := range tests {
+		if got := splitByDisplayMath(tt.args); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("splitByDisplayMath(%q) = %#v, want %#v", tt.args, got, tt.want)
+		}
+	}
+}
+
 func Test_splitByExpression(t *testing.T) {
 	tests := []struct {
 		args TextPart
