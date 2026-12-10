@@ -50,6 +50,21 @@ func TestParseInterpolatedString(t *testing.T) {
 				{Content: "A+1", Kind: Expression, forceEval: true},
 			}, false,
 		},
+		// expressions inside \[ ... \] are raw math: delimiters preserved, no $ $ wrapping
+		{
+			`\[ &A+1& \]`, TextParts{
+				{Content: `\[ `, Kind: Text, rawMath: true},
+				{Content: "A+1", Kind: Expression, rawMath: true},
+				{Content: ` \]`, Kind: Text, rawMath: true},
+			}, false,
+		},
+		{
+			`\[ &=A+1& \]`, TextParts{
+				{Content: `\[ `, Kind: Text, rawMath: true},
+				{Content: "A+1", Kind: Expression, forceEval: true, rawMath: true},
+				{Content: ` \]`, Kind: Text, rawMath: true},
+			}, false,
+		},
 	}
 	for _, tt := range tests {
 		got, err := tt.args.Parse()
@@ -129,6 +144,11 @@ func TestInstantiateForcedEvaluation(t *testing.T) {
 		{`$\frac{&=A+1&}{2}$`, `\frac{4}{2}`},
 		{"&=A+n&", "3 + n"},
 		{"&=(A+1)*2^n&", `4 \times {2}^{n}`},
+		// \[ ... \] regions: delimiters preserved, no $ $ wrapping
+		{`\[ &=A+1& \]`, `\[ 4 \]`},
+		{`\[ &A+1& \]`, `\[ 3 + 1 \]`},
+		{`\[ x = &A&; y = &A+1& \]`, `\[ x = 3; y = 3 + 1 \]`},
+		{`\[ $x$ &A& \]`, `\[ $x$ 3 \]`}, // $ kept verbatim inside display math
 	}
 	for _, tt := range tests {
 		got, err := tt.in.InstantiateAndMerge(vars)

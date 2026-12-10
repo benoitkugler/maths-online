@@ -193,6 +193,7 @@ type TextPart struct {
 	Content   string
 	Kind      TextKind
 	forceEval bool
+	rawMath   bool
 }
 
 func NewPText(content string) TextPart {

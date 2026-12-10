@@ -16,6 +16,8 @@ import (
 // An expression part starting with =, such as &=A+1&, is evaluated after
 // parameter substitution and the resulting value is displayed instead of the
 // symbolic expression.
+// Expressions inside \[ ... \] are interpolated as raw LaTeX: the delimiters
+// are preserved and no $...$ is added around the substituted expressions.
 type Interpolated string
 
 const (
@@ -93,21 +95,47 @@ func (s Interpolated) parseFormula() (out []textChunck) {
 // as well as parsing expressions found.
 // It returns an error for invalid expressions
 func (s Interpolated) Parse() (TextParts, error) {
-	latex := splitByLaTeX(string(s))
+	// First, extract \[ ... \] regions as raw math.
+	displayParts := splitByDisplayMath(string(s))
 	var out TextParts
-	for _, c := range latex {
-		for _, part := range splitByExpression(c) {
-			if part.Kind == Expression && strings.HasPrefix(part.Content, "=") {
-				part.Content = part.Content[1:]
-				part.forceEval = true
-			}
-			if part.Kind == Expression {
-				_, err := expression.ParseCompound(part.Content)
-				if err != nil {
-					return nil, err
+	for _, c := range displayParts {
+		// Inside a \[ ... \] region, keep the content as-is and only
+		// look for &...& expressions to interpolate; no $...$ wrapping.
+		if c.rawMath {
+			// The chunk is either the opening \[, closing \], or text between them.
+			// We still need to split out any &...& expressions inside.
+			for _, part := range splitByExpression(c) {
+				part.rawMath = true
+				if part.Kind == Expression && strings.HasPrefix(part.Content, "=") {
+					part.Content = part.Content[1:]
+					part.forceEval = true
 				}
+				if part.Kind == Expression {
+					_, err := expression.ParseCompound(part.Content)
+					if err != nil {
+						return nil, err
+					}
+				}
+				out = append(out, part)
 			}
-			out = append(out, part)
+			continue
+		}
+		// Outside any \[ ... \], apply the normal $...$ / &...& splitting.
+		latex := splitByLaTeX(c.Content)
+		for _, l := range latex {
+			for _, part := range splitByExpression(l) {
+				if part.Kind == Expression && strings.HasPrefix(part.Content, "=") {
+					part.Content = part.Content[1:]
+					part.forceEval = true
+				}
+				if part.Kind == Expression {
+					_, err := expression.ParseCompound(part.Content)
+					if err != nil {
+						return nil, err
+					}
+				}
+				out = append(out, part)
+			}
 		}
 	}
 	return out, nil
@@ -135,6 +163,7 @@ func (s Interpolated) InstantiateAndMerge(params expression.Vars) (string, error
 var (
 	reLaTeX      = regexp.MustCompile(`\$([^$]+)\$`)
 	reExpression = regexp.MustCompile(`&([^&\n]+)&`)
+	reDisplayMath = regexp.MustCompile(`(?s)\\[.*?\\\\\\]`)
 )
 
 func splitByRegexp(re *regexp.Regexp, s string, kindMatch, kindDefault TextKind) (out []TextPart) {
@@ -162,4 +191,20 @@ func splitByLaTeX(s string) (out []TextPart) {
 
 func splitByExpression(t TextPart) []TextPart {
 	return splitByRegexp(reExpression, t.Content, Expression, t.Kind)
+}
+
+// splitByDisplayMath extracts \[ ... \] regions, keeping their delimiters.
+// They are flagged as raw math so that expressions inside are not wrapped
+// in $...$ when rendered. Uses splitByRegexp internally.
+func splitByDisplayMath(s string) (out []TextPart) {
+	out = splitByRegexp(reDisplayMath, s, Text, Text)
+	// Mark chunks that are entire \[ ... \] regions as raw math.
+	for i := range out {
+		c := out[i].Content
+		if len(c) >= 2 && c[0] == '\\' && c[1] == '[' &&
+			len(c) >= 3 && c[len(c)-2] == '\\' && c[len(c)-1] == ']' {
+			out[i].rawMath = true
+		}
+	}
+	return out
 }
