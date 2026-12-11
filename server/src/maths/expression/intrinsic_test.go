@@ -86,6 +86,39 @@ func TestOrthogonalProjection_mergeTo(t *testing.T) {
 	}
 }
 
+func Test_randomDistinctPair_instantiateTo(t *testing.T) {
+	ranges := []struct{ min, max int }{
+		{1, 10},
+		{-5, 5},
+		{3, 4}, // only two possible values
+	}
+	for _, r := range ranges {
+		rdp := randomDistinctPair{
+			a: NewVar('a'), b: NewVar('b'),
+			min: r.min, max: r.max,
+		}
+		for range [100]int{} {
+			out := make(Vars)
+			err := rdp.instantiateTo(out)
+			tu.AssertNoErr(t, err)
+
+			gotA, gotB := out[rdp.a], out[rdp.b]
+			_, ok := gotA.isConstantTerm()
+			tu.Assert(t, ok)
+			_, ok = gotB.isConstantTerm()
+			tu.Assert(t, ok)
+
+			va, vb := gotA.mustEvaluate(nil), gotB.mustEvaluate(nil)
+			ia, oka := IsInt(va)
+			ib, okb := IsInt(vb)
+			tu.Assert(t, oka && okb)
+			tu.Assert(t, ia != ib)
+			tu.Assert(t, r.min <= ia && ia <= r.max)
+			tu.Assert(t, r.min <= ib && ib <= r.max)
+		}
+	}
+}
+
 func Test_numberPair_instantiateTo(t *testing.T) {
 	for difficulty := 1; difficulty < 5; difficulty++ {
 		for _, isMultiplicative := range []bool{true, false} {

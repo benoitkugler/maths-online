@@ -66,6 +66,13 @@ func (rd *RandomParameters) ParseIntrinsic(s string) error {
 		}
 		rd.specials = append(rd.specials, p)
 		return nil
+	case "randomDistinctPair":
+		p, err := parseRandomDistinctPair(varNames, args)
+		if err != nil {
+			return err
+		}
+		rd.specials = append(rd.specials, p)
+		return nil
 	default:
 		_ = exhaustiveIntrinsicSwitch
 		return ErrIntrinsic(fmt.Sprintf("Fonction spéciale %s inconnue", funcName))
@@ -149,6 +156,33 @@ func parseNumberPair(variables []string, arguments []string, isMult bool) (out n
 	out.b = parseVariable(variables[1])
 	out.difficulty = uint8(difficulty)
 	out.isMultiplicative = isMult
+
+	return out, nil
+}
+
+func parseRandomDistinctPair(variables []string, arguments []string) (out randomDistinctPair, err error) {
+	if len(variables) != 2 {
+		return out, ErrIntrinsic(fmt.Sprintf("La fonction 'randomDistinctPair' définit 2 variables (%d reçues)", len(variables)))
+	}
+
+	if len(arguments) != 2 {
+		return out, ErrIntrinsic(fmt.Sprintf("La fonction 'randomDistinctPair' accepte 2 entiers en arguments (%d reçus)", len(arguments)))
+	}
+
+	out.min, err = strconv.Atoi(strings.TrimSpace(arguments[0]))
+	if err != nil {
+		return out, ErrIntrinsic(fmt.Sprintf("La fonction 'randomDistinctPair' attend un entier en premier argument (%s)", err))
+	}
+	out.max, err = strconv.Atoi(strings.TrimSpace(arguments[1]))
+	if err != nil {
+		return out, ErrIntrinsic(fmt.Sprintf("La fonction 'randomDistinctPair' attend un entier en deuxième argument (%s)", err))
+	}
+	if out.min >= out.max {
+		return out, ErrIntrinsic(fmt.Sprintf("La fonction 'randomDistinctPair' attend min < max (%d et %d reçus)", out.min, out.max))
+	}
+
+	out.a = parseVariable(variables[0])
+	out.b = parseVariable(variables[1])
 
 	return out, nil
 }

@@ -82,6 +82,24 @@ var validNumberPair = []struct {
 	},
 }
 
+var validRandomDistinctPair = []struct {
+	args string
+	want randomDistinctPair
+}{
+	{
+		"a, b = randomDistinctPair(1, 10)",
+		randomDistinctPair{a: NewVar('a'), b: NewVar('b'), min: 1, max: 10},
+	},
+	{
+		"x_a, b = randomDistinctPair(-5, 5)",
+		randomDistinctPair{a: NewVarI('x', "a"), b: NewVar('b'), min: -5, max: 5},
+	},
+	{
+		"a, b = randomDistinctPair(3, 4)",
+		randomDistinctPair{a: NewVar('a'), b: NewVar('b'), min: 3, max: 4},
+	},
+}
+
 func Test_parseIntrisic(t *testing.T) {
 	type test struct {
 		args    string
@@ -109,6 +127,16 @@ func Test_parseIntrisic(t *testing.T) {
 		{"a, b = number_pair_sum(1.2)", true},
 		{"a, b = number_pair_sum(6)", true},
 		{"a, b = number_pair_prod(6)", true},
+		// randomDistinctPair
+		{"a = randomDistinctPair(1, 10)", true},
+		{"a, b, c = randomDistinctPair(1, 10)", true},
+		{"a, b = randomDistinctPair()", true},
+		{"a, b = randomDistinctPair(1)", true},
+		{"a, b = randomDistinctPair(1, 2, 3)", true},
+		{"a, b = randomDistinctPair(1.2, 10)", true},
+		{"a, b = randomDistinctPair(1, 10.4)", true},
+		{"a, b = randomDistinctPair(10, 10)", true},
+		{"a, b = randomDistinctPair(10, 1)", true},
 	}
 	for _, i := range validPythagorians {
 		tests = append(tests, test{i.args, false})
@@ -117,6 +145,9 @@ func Test_parseIntrisic(t *testing.T) {
 		tests = append(tests, test{i.args, false})
 	}
 	for _, i := range validNumberPair {
+		tests = append(tests, test{i.args, false})
+	}
+	for _, i := range validRandomDistinctPair {
 		tests = append(tests, test{i.args, false})
 	}
 	for _, tt := range tests {
