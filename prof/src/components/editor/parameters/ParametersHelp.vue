@@ -187,7 +187,7 @@
                   <v-row>
                     <v-col cols="6">
                       <v-list-item-title
-                        ><C>a, b = randomDistinctPair(min, max)</C></v-list-item-title
+                        ><C>a, b = randDistinctPair(min, max)</C></v-list-item-title
                       >
                     </v-col>
                     <v-col align-self="center">

@@ -263,7 +263,7 @@ a,b,c = pythagorians()        // optional bound, integer >= 2 (default 10)
 H = projection(A, B, C)       // one output point, or two coordinates: x, y = projection(...)
 a, b = number_pair_sum(2)     // difficulty 1 to 5
 a, b = number_pair_prod(2)
-a, b = randomDistinctPair(1, 10) // two distinct integers in [min, max], requires min < max
+a, b = randDistinctPair(1, 10) // two distinct integers in [min, max], requires min < max
 ```
 
 ## Keeping this document in sync

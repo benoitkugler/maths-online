@@ -134,16 +134,16 @@ func (np numberPair) vars() []Variable {
 	return []Variable{np.a, np.b}
 }
 
-// randomDistinctPair generates two distinct random integers in [min, max].
+// randDistinctPair generates two distinct random integers in [min, max].
 // It requires min < max so that at least two different values are available.
 // Example :
-// a,b = randomDistinctPair(1, 10)
-type randomDistinctPair struct {
+// a,b = randDistinctPair(1, 10)
+type randDistinctPair struct {
 	a, b     Variable // output
 	min, max int
 }
 
-func (rdp randomDistinctPair) instantiateTo(target Vars) error {
+func (rdp randDistinctPair) instantiateTo(target Vars) error {
 	if err := checkDuplicates(target, rdp.a, rdp.b); err != nil {
 		return err
 	}
@@ -160,11 +160,11 @@ func (rdp randomDistinctPair) instantiateTo(target Vars) error {
 	return nil
 }
 
-func (rdp randomDistinctPair) isDef(v Variable) bool {
+func (rdp randDistinctPair) isDef(v Variable) bool {
 	return v == rdp.a || v == rdp.b
 }
 
-func (rdp randomDistinctPair) vars() []Variable {
+func (rdp randDistinctPair) vars() []Variable {
 	return []Variable{rdp.a, rdp.b}
 }
 

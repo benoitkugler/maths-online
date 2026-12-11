@@ -86,14 +86,14 @@ func TestOrthogonalProjection_mergeTo(t *testing.T) {
 	}
 }
 
-func Test_randomDistinctPair_instantiateTo(t *testing.T) {
+func Test_randDistinctPair_instantiateTo(t *testing.T) {
 	ranges := []struct{ min, max int }{
 		{1, 10},
 		{-5, 5},
 		{3, 4}, // only two possible values
 	}
 	for _, r := range ranges {
-		rdp := randomDistinctPair{
+		rdp := randDistinctPair{
 			a: NewVar('a'), b: NewVar('b'),
 			min: r.min, max: r.max,
 		}
