@@ -1,7 +1,6 @@
 package main
 
 import (
-	"database/sql"
 	"flag"
 	"fmt"
 	"log"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/benoitkugler/maths-online/server/src/maths/expression"
 	"github.com/benoitkugler/maths-online/server/src/maths/questions"
+	"github.com/benoitkugler/maths-online/server/src/pass"
 	ed "github.com/benoitkugler/maths-online/server/src/sql/editor"
 	"github.com/benoitkugler/maths-online/server/src/utils"
 	_ "github.com/lib/pq"
@@ -22,12 +22,14 @@ import (
 // Output: one sampled expression per line on stdout, with duplicates removed.
 // It is intentionally read-only and not wired into tests/CI.
 func main() {
-	dev := flag.Bool("dev", false, "use local dev DB (host=localhost user=benoit password=dummy dbname=isyro_prod)")
-	dsn := flag.String("dsn", "", "postgres DSN (overrides -dev)")
 	n := flag.Int("n", 3, "number of random instantiations per expression")
 	flag.Parse()
 
-	db, err := openDB(*dev, *dsn)
+	creds, err := pass.NewDB()
+	if err != nil {
+		log.Fatal(err)
+	}
+	db, err := creds.ConnectPostgres()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -75,17 +77,6 @@ func main() {
 		for _, occ := range collect(q.Correction) {
 			emitSamples(id, params, occ, *n, seen)
 		}
-	}
-}
-
-func openDB(dev bool, dsn string) (*sql.DB, error) {
-	switch {
-	case dsn != "":
-		return sql.Open("postgres", dsn)
-	case dev:
-		return sql.Open("postgres", "host=localhost user=benoit password=dummy dbname=isyro_prod sslmode=disable")
-	default:
-		return nil, fmt.Errorf("provide -dev or -dsn")
 	}
 }
 
@@ -138,10 +129,7 @@ func collect(enonce questions.Enonce) []occurrence {
 }
 
 func emitSamples(questionID ed.IdQuestion, params questions.Parameters, occ occurrence, n int, seen utils.Set[string]) {
-	if n <= 0 {
-		n = 1
-	}
-	for i := 0; i < n; i++ {
+	for range n {
 		vars, err := params.ToMap().Instantiate()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "question %d: parameters: %v\n", questionID, err)
