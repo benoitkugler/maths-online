@@ -86,6 +86,77 @@ const Map<String, MathFunctionName> mathFunctionAliases = {
   'sqrt': MathFunctionName.sqrt,
 };
 
+/// Compound open delimiters and their closing counterpart.
+const Map<String, String> _compoundOpenClose = {'{': '}', '[': ']', '(': ')'};
+
+/// A complex math object built on [Expr]s, such as a vector, a set, or an
+/// interval.
+/// Mirrors `expression.Compound` in the Go server; [Expr] itself is also a
+/// [Compound], for compatibility.
+sealed class Compound {
+  const Compound();
+
+  /// Serializes to the plain-text format understood by the Go server.
+  /// Equivalent to Go's `Compound.String`.
+  String serialize();
+
+  /// Returns the sub-expressions of this object (Go's `Compound.Expressions`).
+  List<Expr> expressions();
+
+  @override
+  String toString() => serialize();
+}
+
+/// An n-uplet of expressions, such as `(1;2;3)`.
+class MathVector extends Compound {
+  const MathVector(this.items);
+
+  final List<Expr> items;
+
+  @override
+  String serialize() => '( ${items.map((e) => e.serialize()).join(' ; ')} )';
+
+  @override
+  List<Expr> expressions() => items;
+}
+
+/// A set of expressions, such as `{1; x^2; x^4}`.
+class MathSet extends Compound {
+  const MathSet(this.items);
+
+  final List<Expr> items;
+
+  @override
+  String serialize() => '{ ${items.map((e) => e.serialize()).join(' ; ')} }';
+
+  @override
+  List<Expr> expressions() => items;
+}
+
+/// A math interval (range), such as `[2;4]` or `]2;4[`.
+class MathInterval extends Compound {
+  const MathInterval(
+    this.left,
+    this.right, {
+    this.leftOpen = false,
+    this.rightOpen = false,
+  });
+
+  final Expr left;
+  final Expr right;
+
+  /// Open means reject the boundary.
+  final bool leftOpen;
+  final bool rightOpen;
+
+  @override
+  String serialize() =>
+      '${leftOpen ? ']' : '['} ${left.serialize()} ; ${right.serialize()} ${rightOpen ? '[' : ']'}';
+
+  @override
+  List<Expr> expressions() => [left, right];
+}
+
 sealed class MathAtom {
   const MathAtom();
 }
@@ -116,16 +187,26 @@ class FunctionAtom extends MathAtom {
   final MathFunctionName function;
 }
 
-/// A mathematical expression, restricted to the subset editable with the
-/// math keyboard (a subset of the Go server's `expression.Expr`).
-class Expr {
+/// Postfix factorial (`n!`), which cannot be edited with the math keyboard.
+class FactorialAtom extends MathAtom {
+  const FactorialAtom();
+}
+
+/// A mathematical expression node of the Go server's `expression.Expr`.
+/// Only nodes in the keyboard-editable subset can be converted with
+/// [toMathExpression].
+class Expr extends Compound {
   const Expr(this.atom, {this.left, this.right});
 
   final MathAtom atom;
   final Expr? left;
   final Expr? right;
 
+  @override
+  List<Expr> expressions() => [this];
+
   /// Serializes to the plain-text format understood by the Go server.
+  @override
   String serialize() {
     switch (atom) {
       case NumberAtom(:final value):
@@ -140,6 +221,8 @@ class Expr {
         return _serializeOperator(op);
       case FunctionAtom(:final function):
         return '${function.text}(${right?.serialize() ?? ''})';
+      case FactorialAtom():
+        return '${left!.serialize()}!';
     }
   }
 
@@ -189,6 +272,8 @@ class Expr {
           MathFunctionName.abs => Abs(arg),
           MathFunctionName.sqrt => Sqrt(arg),
         };
+      case FactorialAtom():
+        throw const UnsupportedExpressionError('Factorials are not supported');
     }
   }
 
@@ -257,6 +342,8 @@ class Expr {
         return false;
       case OperatorAtom():
         return right.left != null && right.left!.atom is! NumberAtom;
+      case FactorialAtom():
+        return right.left != null && right.left!.atom is! NumberAtom;
     }
   }
 }
@@ -293,7 +380,21 @@ bool _isAsciiAlnum(String s) =>
 // Parsing of the server's plain-text format
 // ---------------------------------------------------------------------------
 
-enum _TokenKind { number, name, op, lpar, rpar, under, end }
+enum _TokenKind {
+  number,
+  name,
+  op,
+  lpar,
+  rpar,
+  under,
+  semicolon,
+  lbracket,
+  rbracket,
+  lbrace,
+  rbrace,
+  factorial,
+  end,
+}
 
 class _Token {
   const _Token(this.kind, this.text, [this.number]);
@@ -330,17 +431,43 @@ const Map<String, String> _unsupportedSyntax = {
   '>': 'Comparisons',
   '<': 'Comparisons',
   '%': 'Modulo',
-  '!': 'Factorials',
   '∪': 'Set unions',
   '∩': 'Set intersections',
   '¬': 'Set complements',
   '"': 'Custom symbols',
-  '{': 'Sets and braced indices',
-  '}': 'Sets and braced indices',
-  '[': 'Matrices',
-  ']': 'Matrices',
-  ';': 'Semicolon-separated arguments',
   ',': 'Comma-separated arguments',
+};
+
+/// Go function and special-function names that the client bridge does not
+/// model. They are rejected as whole words so that they are not silently
+/// reinterpreted as implicit products of single-letter variables.
+const Set<String> _unsupportedKeywords = {
+  'round',
+  'randint',
+  'randprime',
+  'randmatrix',
+  'randchoice',
+  'choicefrom',
+  'randdecden',
+  'min',
+  'max',
+  'sum',
+  'prod',
+  'union',
+  'inter',
+  'coeff',
+  'set',
+  'binom',
+  'floor',
+  'sgn',
+  'isprime',
+  'forcedecimal',
+  'det',
+  'trace',
+  'trans',
+  'transpose',
+  'inv',
+  'inverse',
 };
 
 class _Lexer {
@@ -368,7 +495,22 @@ class _Lexer {
           while (_pos < input.length && _isAsciiLetter(input[_pos])) {
             _pos++;
           }
-          out.add(_Token(_TokenKind.name, input.substring(start, _pos)));
+          final word = input.substring(start, _pos);
+          if (mathFunctionAliases.containsKey(word) ||
+              word.toLowerCase() == 'inf' ||
+              word == 'pi') {
+            out.add(_Token(_TokenKind.name, word));
+          } else if (_unsupportedKeywords.contains(word.toLowerCase())) {
+            throw UnsupportedExpressionError(
+              '$word is not supported',
+              portion: word,
+            );
+          } else {
+            // Like the Go tokenizer, unknown letter runs are single-letter
+            // variables separated by implicit multiplication (e.g. "xy").
+            _pos = start + 1;
+            out.add(_Token(_TokenKind.name, c));
+          }
         } else {
           // Non-ASCII letters are single-letter variables (or π), never
           // function names, so they are always their own token.
@@ -415,6 +557,12 @@ class _Lexer {
         '(': _TokenKind.lpar,
         ')': _TokenKind.rpar,
         '_': _TokenKind.under,
+        ';': _TokenKind.semicolon,
+        '[': _TokenKind.lbracket,
+        ']': _TokenKind.rbracket,
+        '{': _TokenKind.lbrace,
+        '}': _TokenKind.rbrace,
+        '!': _TokenKind.factorial,
       };
       final kind = delimiters[c];
       if (kind != null) {
@@ -485,6 +633,99 @@ class _Parser {
     return expr;
   }
 
+  /// Parses a compound expression, mirroring Go's `ParseCompound`.
+  Compound parseCompound() {
+    switch (_peek.kind) {
+      case _TokenKind.lbracket:
+      case _TokenKind.rbracket:
+        return _parseInterval();
+      case _TokenKind.lbrace:
+        return _parseSet();
+      case _TokenKind.lpar:
+        // Either an expression or a vector: try as an expression first,
+        // then fall back to a vector.
+        try {
+          return _Parser(tokens).parse();
+        } on UnsupportedExpressionError {
+          return _parseVector();
+        }
+      default:
+        return parse();
+    }
+  }
+
+  MathVector _parseVector() {
+    final opening = _next(); // consume '('
+    final (args, _) = _parseExpressionList(
+      (kind) => kind == _TokenKind.rpar,
+      expectedCloser: _compoundOpenClose[opening.text]!,
+    );
+    return MathVector(args);
+  }
+
+  MathSet _parseSet() {
+    final opening = _next(); // consume '{'
+    final (args, _) = _parseExpressionList(
+      (kind) => kind == _TokenKind.rbrace,
+      expectedCloser: _compoundOpenClose[opening.text]!,
+    );
+    return MathSet(args);
+  }
+
+  MathInterval _parseInterval() {
+    final opening = _next(); // consume '[' or ']'
+    final leftOpen = opening.kind == _TokenKind.rbracket;
+    final (args, closer) = _parseExpressionList(
+      (kind) => kind == _TokenKind.lbracket || kind == _TokenKind.rbracket,
+      expectedCloser: leftOpen ? '[' : ']',
+    );
+    if (args.length != 2) {
+      throw const UnsupportedExpressionError(
+        'Deux expressions sont attendues pour un intervalle.',
+      );
+    }
+    return MathInterval(
+      args[0],
+      args[1],
+      leftOpen: leftOpen,
+      rightOpen: closer == _TokenKind.lbracket,
+    );
+  }
+
+  /// Parses a `;`-separated list of expressions followed by a closing
+  /// delimiter, mirroring Go's `parser.parseExpressionList`.
+  (List<Expr>, _TokenKind) _parseExpressionList(
+    bool Function(_TokenKind) isCloser, {
+    required String expectedCloser,
+  }) {
+    final args = <Expr>[];
+    while (!isCloser(_peek.kind) && _peek.kind != _TokenKind.end) {
+      args.add(_additive());
+
+      final next = _peek;
+      if (isCloser(next.kind) || next.kind == _TokenKind.end) {
+        continue; // closer is consumed after the loop
+      }
+      if (next.kind == _TokenKind.semicolon) {
+        _next();
+        continue;
+      }
+      throw UnsupportedExpressionError(
+        "Expected ';' or '$expectedCloser'",
+        portion: next.text,
+      );
+    }
+
+    final closer = _next();
+    if (!isCloser(closer.kind)) {
+      throw UnsupportedExpressionError(
+        "Missing '$expectedCloser'",
+        portion: closer.text,
+      );
+    }
+    return (args, closer.kind);
+  }
+
   Expr _additive() {
     var left = _multiplicative();
     while (_peek.kind == _TokenKind.op &&
@@ -547,7 +788,9 @@ class _Parser {
     if (_peek.kind == _TokenKind.op &&
         (_peek.text == '+' || _peek.text == '-')) {
       final op = _next().text;
-      final operand = _unary();
+      // Unary signs bind looser than * and /, as in the Go parser:
+      // -3/2 is -(3/2), not (-3)/2.
+      final operand = _multiplicative();
       return op == '-'
           ? Expr(const OperatorAtom(MathOperator.minus), right: operand)
           : operand;
@@ -568,7 +811,14 @@ class _Parser {
     return base;
   }
 
-  Expr _postfix() => _primary();
+  Expr _postfix() {
+    var expr = _primary();
+    while (_peek.kind == _TokenKind.factorial) {
+      _next();
+      expr = Expr(const FactorialAtom(), left: expr);
+    }
+    return expr;
+  }
 
   Expr _primary() {
     final token = _next();
@@ -622,7 +872,7 @@ class _Parser {
       _next();
       return Expr(FunctionAtom(function), right: arg);
     }
-    if (name.length != 1 || !_isAsciiLetter(name)) {
+    if (!_Lexer._isLetter(name)) {
       throw UnsupportedExpressionError(
         'Only single-letter variables are supported',
         portion: name,
@@ -668,6 +918,12 @@ class _Parser {
 /// Parses the plain-text format used by the Go server.
 Expr parseServerExpression(String input) =>
     _Parser(_Lexer(input).tokenize()).parse();
+
+/// Parses a compound expression (a vector, set, interval, or simple
+/// expression) in the plain-text format used by the Go server.
+/// Mirrors `expression.ParseCompound`.
+Compound parseServerCompound(String input) =>
+    _Parser(_Lexer(input).tokenize()).parseCompound();
 
 /// Converts a server expression to a `math_expressions` expression, suitable
 /// for `MathFieldEditingController.updateValue`.
