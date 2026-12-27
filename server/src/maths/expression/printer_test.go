@@ -337,6 +337,8 @@ func TestPrintFractions(t *testing.T) {
 		{"x", RandomParameters{defs: map[Variable]*Expr{NewVar('a'): newNb(1), NewVar('b'): newNb(3), NewVar('x'): mustParse(t, "a / b")}}, "1/3"},
 		{"x", RandomParameters{defs: map[Variable]*Expr{NewVar('a'): newNb(2), NewVar('b'): newNb(6), NewVar('x'): mustParse(t, "a / b")}}, "1/3"},
 		{"x", RandomParameters{defs: map[Variable]*Expr{NewVar('x'): mustParse(t, "forceDecimal(3 / 4)")}}, "0,75"},
+		{"x", RandomParameters{defs: map[Variable]*Expr{NewVar('x'): mustParse(t, "10^(-1)")}}, "1/10"},
+		{"x", RandomParameters{defs: map[Variable]*Expr{NewVar('x'): mustParse(t, "forceDecimal(10^(-1))")}}, "0,1"},
 	} {
 		e := mustParse(t, tt.expr)
 		vars, err := tt.Vars.Instantiate()

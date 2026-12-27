@@ -78,6 +78,9 @@ func TestExpression_IsValidNumber(t *testing.T) {
 			"1/0", RandomParameters{}, false, true,
 		},
 		{
+			"(0/0)^2", RandomParameters{}, false, true,
+		},
+		{
 			"1/a", RandomParameters{defs: map[Variable]*Expr{NewVar('a'): mustParse(t, "randInt(0;4)")}}, false, true,
 		},
 		{

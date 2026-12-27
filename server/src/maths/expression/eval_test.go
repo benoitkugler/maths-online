@@ -270,6 +270,16 @@ func Test_Expression_eval(t *testing.T) {
 		{"prod(k; 1; n; k)", Vars{NewVar('n'): newNb(5)}, 1 * 2 * 3 * 4 * 5}, // 5!
 		// https://github.com/benoitkugler/maths-online/issues/307
 		{"coeff(A;1;1)", Vars{NewVar('A'): mustParse(t, "[[1]]")}, 1},
+		// https://github.com/benoitkugler/maths-online/issues/452
+		{"10^(-1)", nil, 0.1},
+		{"2^-3", nil, 0.125},
+		{"(-2/3)^(-3)", nil, -3.375},
+		{"0^(-1)", nil, math.Inf(1)}, // like 1/0
+		{"(20/100)^(-10)", nil, 9765625},
+		// too large for an exact fraction
+		{"round(1000*(1+2/100)^10; 2)", nil, 1218.99},
+		{"10^(-19)", nil, 1e-19},
+		{"10^20", nil, 1e20},
 	}
 	for _, tt := range tests {
 		expr := mustParse(t, tt.expr)

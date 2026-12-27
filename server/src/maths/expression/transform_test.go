@@ -306,6 +306,9 @@ func Test_AreExpressionEquivalent(t *testing.T) {
 		{`-e ^ (-x)`, "(-1)e^(-1x)", ExpandedSubstitutions, true},
 		{`-e^-x `, "(-1)e^(-1x)", SimpleSubstitutions, true},
 		{`-e^-x `, "(-1)e^-1x", SimpleSubstitutions, false},
+		// https://github.com/benoitkugler/maths-online/issues/452
+		{"10^(-2)", "1/100", SimpleSubstitutions, true},
+		{"10^(-2)", "10^(-5)", SimpleSubstitutions, false},
 	}
 	for _, tt := range tests {
 		e1, e2 := mustParse(t, tt.e1), mustParse(t, tt.e2)

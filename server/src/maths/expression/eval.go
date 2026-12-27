@@ -738,17 +738,25 @@ func divRat(r1, r2 rat) rat {
 	return rat{p: r1.p * r2.q, q: r1.q * r2.p}
 }
 
-func powRat(r rat, pow int) rat {
+// return r^pow, or false if the result is too large to be exact
+func powRat(r rat, pow int) (rat, bool) {
+	if r.q != 0 { // do not turn 0/0 into 0
+		r.reduce()
+	}
 	powF := float64(pow)
 	pF, qF := float64(r.p), float64(r.q)
 	var pPow, qPow float64
 	if powF < 0 { // invert the fraction
-		pPow, qPow = math.Pow(qF, powF), math.Pow(pF, powF)
+		pPow, qPow = math.Pow(qF, -powF), math.Pow(pF, -powF)
 	} else {
 		pPow, qPow = math.Pow(pF, powF), math.Pow(qF, powF)
 	}
 
-	return rat{p: int(pPow), q: int(qPow)}
+	const maxExact = 1 << 53 // for a float64
+	if math.Abs(pPow) > maxExact || math.Abs(qPow) > maxExact {
+		return rat{}, false
+	}
+	return rat{p: int(pPow), q: int(qPow)}, true
 }
 
 // real store a real number, which may be represented as
@@ -841,7 +849,9 @@ func divReal(r1, r2 real) real {
 
 func powReal(r real, pow float64) real {
 	if powInt, isPowInt := IsInt(pow); r.isRational && isPowInt {
-		return real{isRational: true, rat: powRat(r.rat, powInt)}
+		if out, ok := powRat(r.rat, powInt); ok {
+			return real{isRational: true, rat: out}
+		}
 	}
 	// use eval to handle the case where r is rational
 	return real{isRational: false, val: math.Pow(r.eval(), pow)}
