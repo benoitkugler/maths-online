@@ -1,9 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:math_expressions/math_expressions.dart';
-
 /// Signals that an expression uses a construct which cannot be represented by
-/// the math keyboard / [math_expressions] subset.
+/// the math keyboard subset.
 ///
 /// The Go counterpart is `expression.Expr.IsDartSupported`; both must stay in
 /// sync. [portion] is the offending input fragment, when known.
@@ -187,14 +185,12 @@ class FunctionAtom extends MathAtom {
   final MathFunctionName function;
 }
 
-/// Postfix factorial (`n!`), which cannot be edited with the math keyboard.
+/// Postfix factorial (`n!`).
 class FactorialAtom extends MathAtom {
   const FactorialAtom();
 }
 
 /// A mathematical expression node of the Go server's `expression.Expr`.
-/// Only nodes in the keyboard-editable subset can be converted with
-/// [toMathExpression].
 class Expr extends Compound {
   const Expr(this.atom, {this.left, this.right});
 
@@ -223,57 +219,6 @@ class Expr extends Compound {
         return '${function.text}(${right?.serialize() ?? ''})';
       case FactorialAtom():
         return '${left!.serialize()}!';
-    }
-  }
-
-  /// Converts to a `math_expressions` expression, suitable for
-  /// `MathFieldEditingController.updateValue`.
-  Expression toMathExpression() {
-    switch (atom) {
-      case NumberAtom(:final value):
-        return Number(value);
-      case ConstantAtom(:final constant):
-        return Number(constant == MathConstant.pi ? math.pi : math.e);
-      case VariableAtom(:final name, :final indice):
-        if (indice.isNotEmpty || name.length != 1 || !_isAsciiLetter(name)) {
-          throw UnsupportedExpressionError(
-            'Only single ASCII-letter variables are supported',
-            portion: name,
-          );
-        }
-        return Variable(name);
-      case OperatorAtom(:final op):
-        switch (op) {
-          case MathOperator.plus:
-            return Plus(left!.toMathExpression(), right!.toMathExpression());
-          case MathOperator.minus:
-            final rhs = right!.toMathExpression();
-            return left == null
-                ? UnaryMinus(rhs)
-                : Minus(left!.toMathExpression(), rhs);
-          case MathOperator.mult:
-            return Times(left!.toMathExpression(), right!.toMathExpression());
-          case MathOperator.div:
-            return Divide(left!.toMathExpression(), right!.toMathExpression());
-          case MathOperator.pow:
-            return Power(left!.toMathExpression(), right!.toMathExpression());
-        }
-      case FunctionAtom(:final function):
-        final arg = right!.toMathExpression();
-        return switch (function) {
-          MathFunctionName.log => Ln(arg),
-          MathFunctionName.exp => Exponential(arg),
-          MathFunctionName.sin => Sin(arg),
-          MathFunctionName.cos => Cos(arg),
-          MathFunctionName.tan => Tan(arg),
-          MathFunctionName.asin => Asin(arg),
-          MathFunctionName.acos => Acos(arg),
-          MathFunctionName.atan => Atan(arg),
-          MathFunctionName.abs => Abs(arg),
-          MathFunctionName.sqrt => Sqrt(arg),
-        };
-      case FactorialAtom():
-        throw const UnsupportedExpressionError('Factorials are not supported');
     }
   }
 
@@ -330,6 +275,11 @@ class Expr extends Compound {
     return false;
   }
 
+  /// Whether [expr] needs parentheses when used as a [isLeft] child of [op].
+  /// Shared with the TeX converters, which follow the same precedence rules.
+  static bool needsParenthesis(Expr expr, MathOperator op, bool isLeft) =>
+      _needParenthesis(expr, op, isLeft);
+
   static bool _shouldOmitTimes(Expr? left, String rightCode, Expr? right) {
     if (rightCode.startsWith('(')) return true;
     if (right == null) return false;
@@ -362,6 +312,16 @@ String _formatNumber(double value) {
   }
   // The server prefers the French decimal separator, but accepts both.
   return out.replaceAll('.', ',');
+}
+
+/// Formats a finite [value] as a canonical TeX number (dot decimal
+/// separator, as used by the math keyboard). Infinite values are handled by
+/// the TeX converters directly.
+String formatNumberTeX(double value) {
+  if (!value.isFinite) {
+    throw UnsupportedExpressionError('NaN or infinite number is not valid');
+  }
+  return _formatNumber(value).replaceAll(',', '.');
 }
 
 bool _isAsciiLetter(String s) =>
@@ -924,158 +884,3 @@ Expr parseServerExpression(String input) =>
 /// Mirrors `expression.ParseCompound`.
 Compound parseServerCompound(String input) =>
     _Parser(_Lexer(input).tokenize()).parseCompound();
-
-/// Converts a server expression to a `math_expressions` expression, suitable
-/// for `MathFieldEditingController.updateValue`.
-Expression serverFormatToMathExpression(String input) =>
-    parseServerExpression(input).toMathExpression();
-
-/// Converts a `math_expressions` expression (e.g. obtained from
-/// `TeXParser(tex).parse()`) to the plain-text format of the Go server.
-String expressionToServerFormat(Expression expression) =>
-    _exprFromMath(expression).serialize();
-
-Expr _exprFromMath(Expression expression) {
-  if (expression is BoundVariable) {
-    return _exprFromMath(expression.value as Expression);
-  }
-  if (expression is Number) {
-    if (expression.value == math.pi) {
-      return Expr(const ConstantAtom(MathConstant.pi));
-    }
-    if (expression.value == math.e) {
-      return Expr(const ConstantAtom(MathConstant.e));
-    }
-    return Expr(NumberAtom(expression.value as double));
-  }
-  if (expression is Variable) {
-    if (!_isAsciiLetter(expression.name)) {
-      throw UnsupportedExpressionError(
-        'Only single ASCII-letter variables are supported',
-        portion: expression.name,
-      );
-    }
-    return Expr(VariableAtom(expression.name));
-  }
-  if (expression is Plus) {
-    return Expr(
-      const OperatorAtom(MathOperator.plus),
-      left: _exprFromMath(expression.first),
-      right: _exprFromMath(expression.second),
-    );
-  }
-  if (expression is Minus) {
-    return Expr(
-      const OperatorAtom(MathOperator.minus),
-      left: _exprFromMath(expression.first),
-      right: _exprFromMath(expression.second),
-    );
-  }
-  if (expression is Times) {
-    return Expr(
-      const OperatorAtom(MathOperator.mult),
-      left: _exprFromMath(expression.first),
-      right: _exprFromMath(expression.second),
-    );
-  }
-  if (expression is Divide) {
-    return Expr(
-      const OperatorAtom(MathOperator.div),
-      left: _exprFromMath(expression.first),
-      right: _exprFromMath(expression.second),
-    );
-  }
-  if (expression is Power) {
-    final left = _exprFromMath(expression.first);
-    if (left.atom case ConstantAtom(:final constant))
-      if (constant == MathConstant.e) {
-        // math_keyboard renders exp(x) as {e}^{x}.
-        return Expr(
-          const FunctionAtom(MathFunctionName.exp),
-          right: _exprFromMath(expression.second),
-        );
-      }
-    return Expr(
-      const OperatorAtom(MathOperator.pow),
-      left: left,
-      right: _exprFromMath(expression.second),
-    );
-  }
-  if (expression is UnaryMinus) {
-    return Expr(
-      const OperatorAtom(MathOperator.minus),
-      right: _exprFromMath(expression.exp),
-    );
-  }
-  if (expression is UnaryPlus) {
-    return _exprFromMath(expression.exp);
-  }
-  if (expression is Ln) {
-    return Expr(
-      const FunctionAtom(MathFunctionName.log),
-      right: _exprFromMath(expression.arg),
-    );
-  }
-  if (expression is Log) {
-    final base = _exprFromMath(expression.base);
-    if (base.atom case ConstantAtom(:final constant))
-      if (constant == MathConstant.e) {
-        return Expr(
-          const FunctionAtom(MathFunctionName.log),
-          right: _exprFromMath(expression.arg),
-        );
-      }
-    throw UnsupportedExpressionError('Only natural logarithms are supported');
-  }
-  if (expression is Exponential) {
-    return Expr(
-      const FunctionAtom(MathFunctionName.exp),
-      right: _exprFromMath(expression.args.first),
-    );
-  }
-  if (expression is Sin || expression is Cos || expression is Tan) {
-    final name = switch (expression) {
-      Sin() => MathFunctionName.sin,
-      Cos() => MathFunctionName.cos,
-      Tan() => MathFunctionName.tan,
-      _ => throw UnsupportedExpressionError('Unreachable'),
-    };
-    return Expr(
-      FunctionAtom(name),
-      right: _exprFromMath((expression as DefaultFunction).args.first),
-    );
-  }
-  if (expression is Asin || expression is Acos || expression is Atan) {
-    final name = switch (expression) {
-      Asin() => MathFunctionName.asin,
-      Acos() => MathFunctionName.acos,
-      Atan() => MathFunctionName.atan,
-      _ => throw UnsupportedExpressionError('Unreachable'),
-    };
-    return Expr(
-      FunctionAtom(name),
-      right: _exprFromMath((expression as DefaultFunction).args.first),
-    );
-  }
-  if (expression is Abs) {
-    return Expr(
-      const FunctionAtom(MathFunctionName.abs),
-      right: _exprFromMath(expression.arg),
-    );
-  }
-  if (expression is Sqrt || expression is Root) {
-    final root = expression as Root;
-    final degree = _exprFromMath(root.n);
-    if (degree.atom case NumberAtom(:final value))
-      if (value == 2) {
-        return Expr(
-          const FunctionAtom(MathFunctionName.sqrt),
-          right: _exprFromMath(root.arg),
-        );
-      }
-    throw UnsupportedExpressionError('Only square roots are supported');
-  }
-  throw UnsupportedExpressionError(
-    'Expression of type ${expression.runtimeType} is not supported',
-  );
-}

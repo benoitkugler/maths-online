@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 const Color darkBlue = Color(0xFF104986);
@@ -9,7 +10,7 @@ final theme = ThemeData.dark().copyWith(
   ),
 );
 
-const localizations = GlobalMaterialLocalizations.delegates;
+final localizations = GlobalMaterialLocalizations.delegates;
 
 const locales = [
   Locale('fr', ''), // French, no country code

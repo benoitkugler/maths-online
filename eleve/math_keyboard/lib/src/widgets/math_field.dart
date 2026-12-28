@@ -3,12 +3,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:math_expressions/math_expressions.dart' hide Stack;
 import 'package:math_keyboard/src/foundation/keyboard_button.dart';
-import 'package:math_keyboard/src/foundation/math2tex.dart';
 import 'package:math_keyboard/src/foundation/math_keyboard_semantics.dart';
 import 'package:math_keyboard/src/foundation/node.dart';
 import 'package:math_keyboard/src/foundation/decimal_separator.dart';
+import 'package:math_keyboard/src/foundation/tex2node.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard_theme.dart';
 import 'package:math_keyboard/src/widgets/view_insets.dart';
@@ -67,7 +66,7 @@ class MathField extends StatefulWidget {
   /// changes,
   ///
   /// The passed [value] is the TeX representation of the expression. You can
-  /// make use of the provided [TeXParser] to convert it into a math expression.
+  /// make use of [parseTeXToNode] to convert it into a [TeXNode] tree.
   final void Function(String value)? onChanged;
 
   /// Whether this math field should focus itself if nothing else is already
@@ -647,7 +646,24 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       return null;
     }
 
-    // Handle generally specified constants.
+    // Handle user-specified variables. Case-sensitive matches take precedence
+    // so that typing an uppercase letter inserts the uppercase variable.
+    for (final variable in widget.variables) {
+      if (variable == character) {
+        _controller.addLeaf('{$variable}');
+        return KeyEventResult.handled;
+      }
+    }
+    for (final variable in widget.variables) {
+      final startingCharacter = variable.substring(0, 1).toLowerCase();
+      if (startingCharacter == lowerCaseCharacter) {
+        _controller.addLeaf('{$variable}');
+        return KeyEventResult.handled;
+      }
+    }
+
+    // Handle generally specified constants, only when no matching variable
+    // was provided.
     if (lowerCaseCharacter == 'p') {
       _controller.addLeaf(r'{\pi}');
       return KeyEventResult.handled;
@@ -655,15 +671,6 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
     if (lowerCaseCharacter == 'e') {
       _controller.addLeaf('{e}');
       return KeyEventResult.handled;
-    }
-
-    // Handle user-specified variables.
-    for (final variable in widget.variables) {
-      final startingCharacter = variable.substring(0, 1).toLowerCase();
-      if (startingCharacter == lowerCaseCharacter) {
-        _controller.addLeaf('{$variable}');
-        return KeyEventResult.handled;
-      }
     }
     return null;
   }
@@ -883,11 +890,16 @@ class _FieldPreview extends StatelessWidget {
                     // when the math field is empty. This way it matches the
                     // TextField behavior.
                     : Offset(-1, 0),
-                child: Math.tex(
-                  tex,
-                  options: MathOptions(
-                    fontSize: MathOptions.defaultFontSize,
-                    color: Theme.of(context).colorScheme.onSurface,
+                // Extra bottom room keeps tall expressions (e.g. fractions)
+                // from painting below the field's underline.
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Math.tex(
+                    tex,
+                    options: MathOptions(
+                      fontSize: MathOptions.defaultFontSize,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ),
@@ -989,13 +1001,10 @@ class MathFieldEditingController extends ChangeNotifier {
     return expression;
   }
 
-  /// Clears the current value and sets it to the [expression] equivalent.
-  void updateValue(Expression expression) {
-    try {
-      root = convertMathExpressionToTeXNode(expression);
-    } catch (e) {
-      throw Exception('Unsupported input expression $expression ($e)');
-    }
+  /// Parses [tex] and clears the current value, setting it to the parsed
+  /// [TeXNode] tree.
+  void updateLatex(String tex) {
+    root = parseTeXToNode(tex);
     currentNode = root;
     currentNode.courserPosition = currentNode.children.length;
     currentNode.setCursor();
@@ -1004,14 +1013,20 @@ class MathFieldEditingController extends ChangeNotifier {
 
   /// Clears the current value and sets it to the [node] tree directly.
   ///
-  /// Unlike [updateValue], this does not go through a math expression, so
+  /// Unlike [updateLatex], this does not go through a TeX string, so
   /// callers can build and provide a [TeXNode] tree themselves. The tree must
-  /// not contain a [Cursor] node; the cursor is placed at the end of the root
-  /// node.
-  void updateTree(TeXNode node) {
+  /// not contain a [Cursor] node; the cursor is placed in [cursorNode]
+  /// (the root node by default) at [cursorPosition], or at the end of that
+  /// node if none is given.
+  void updateTree(TeXNode node, {TeXNode? cursorNode, int? cursorPosition}) {
     root = node;
-    currentNode = root;
-    currentNode.courserPosition = currentNode.children.length;
+    currentNode = cursorNode ?? root;
+    final position = cursorPosition ?? currentNode.children.length;
+    currentNode.courserPosition = position < 0
+        ? 0
+        : position > currentNode.children.length
+        ? currentNode.children.length
+        : position;
     currentNode.setCursor();
     notifyListeners();
   }

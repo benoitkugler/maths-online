@@ -207,6 +207,54 @@ final functionKeyboard = [
     NextButtonConfig(),
     DeleteButtonConfig(),
   ],
+  // Extended symbols, inserted as plain TeX leaves at the cursor.
+  [
+    const BasicKeyboardButtonConfig(
+      label: '!',
+      value: '!',
+      keyboardCharacters: ['!'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ';',
+      value: ';',
+      keyboardCharacters: [';'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\{',
+      value: r'\{',
+      keyboardCharacters: ['{'],
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\}',
+      value: r'\}',
+      keyboardCharacters: ['}'],
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\infty',
+      value: r'\infty',
+      asTex: true,
+    ),
+  ],
+  [
+    const BasicKeyboardButtonConfig(
+      label: '[',
+      value: '[',
+      keyboardCharacters: ['['],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ']',
+      value: ']',
+      keyboardCharacters: [']'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\pi',
+      value: r'{\pi}',
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(label: 'e', value: '{e}'),
+  ],
 ];
 
 /// Standard keyboard for math expression input.

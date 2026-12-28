@@ -1,24 +1,47 @@
+import 'package:eleve/questions/expression_bridge.dart';
+import 'package:eleve/questions/expression_texnode.dart';
 import 'package:eleve/questions/fields.dart';
 import 'package:eleve/types/src_maths_questions_client.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import 'package:math_keyboard/math_keyboard.dart';
+
+/// All ASCII letters, so that any letter can be typed as a variable.
+final _allLetters = <String>[
+  ...'abcdefghijklmnopqrstuvwxyz'.split(''),
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+];
 
 class ExpressionController extends FieldController {
-  final TextEditingController textController;
+  final MathFieldEditingController mathController;
 
   bool _isDirty = false;
 
-  ExpressionController(void Function() onEditDone,
-      {bool showFractionHelp = false})
-      : textController = TextEditingController(),
-        super(onEditDone) {
-    if (showFractionHelp) {
-      textController.text = "(  ) / (  )";
-      textController.selection = const TextSelection.collapsed(offset: 2);
-    }
-    textController.addListener(() {
+  ExpressionController(super.onEditDone, {bool showFractionHelp = false})
+    : mathController = MathFieldEditingController() {
+    mathController.addListener(() {
       _isDirty = true;
     });
+    if (showFractionHelp) {
+      _setFractionHelp();
+    }
+  }
+
+  /// Sets a fraction template with empty numerator and denominator, with the
+  /// cursor in the numerator.
+  void _setFractionHelp() {
+    final numerator = TeXNode(null);
+    final denominator = TeXNode(null);
+    final root = TeXNode(null);
+    root.children.add(
+      TeXFunction(
+        r'\frac',
+        root,
+        [TeXArg.braces, TeXArg.braces],
+        [numerator, denominator],
+      ),
+    );
+    mathController.updateTree(root, cursorNode: numerator);
+    _isDirty = false;
   }
 
   void submit() {
@@ -28,17 +51,26 @@ class ExpressionController extends FieldController {
 
   @override
   bool hasValidData() {
-    final content = textController.text.trim();
-    return !_isDirty && content.isNotEmpty;
+    if (_isDirty) return false;
+    try {
+      return getExpression().isNotEmpty;
+    } on UnsupportedExpressionError {
+      return false;
+    }
   }
 
+  /// Returns the current expression in the server's plain-text format.
+  ///
+  /// Throws [UnsupportedExpressionError] on incomplete or unsupported input;
+  /// call [hasValidData] first (as the other field consumers do).
   String getExpression() {
-    return textController.text.trim();
+    return teXNodeToCompound(mathController.root).serialize();
   }
 
   void setExpression(String expr) {
-    textController.text = expr;
-    // cleanup the _isDirty flag
+    final compound = parseServerCompound(expr);
+    mathController.updateTree(compoundToTeXNode(compound));
+    // cleanup the _isDirty flag (updateTree notifies listeners)
     _isDirty = false;
   }
 
@@ -76,54 +108,22 @@ class ExpressionFieldW extends StatefulWidget {
     return clamped.toDouble() / 30.0;
   }
 
-  const ExpressionFieldW(this.color, this._controller,
-      {Key? key,
-      this.maxWidthFactor = 0.9,
-      this.hintWidth = 30,
-      this.autofocus = false,
-      this.onSubmitted})
-      : super(key: key);
-
-  static bool isTypingFunc(
-      TextEditingValue oldValue, TextEditingValue newValue) {
-    /// To keep in sync with the server
-    const functions = [
-      "exp",
-      "ln",
-      "log",
-      "sin",
-      "cos",
-      "tan",
-      "asin",
-      "arcsin",
-      "acos",
-      "arccos",
-      "atan",
-      "arctan",
-      "abs",
-      "sqrt",
-      "sgn",
-      "isZero",
-      "isPrime",
-    ];
-    return functions.any((element) =>
-        newValue.text.endsWith(element) &&
-        !oldValue.text.endsWith("$element("));
-  }
+  const ExpressionFieldW(
+    this.color,
+    this._controller, {
+    super.key,
+    this.maxWidthFactor = 0.9,
+    this.hintWidth = 30,
+    this.autofocus = false,
+    this.onSubmitted,
+  });
 
   @override
   State<ExpressionFieldW> createState() => _ExpressionFieldWState();
 }
 
 class _ExpressionFieldWState extends State<ExpressionFieldW> {
-  void _submit() async {
-    if (widget._controller.getExpression().isEmpty) {
-      // return early
-      widget._controller.submit();
-      if (widget.onSubmitted != null) widget.onSubmitted!();
-      return;
-    }
-
+  void _submit() {
     widget._controller.submit();
     if (widget.onSubmitted != null) widget.onSubmitted!();
   }
@@ -131,58 +131,32 @@ class _ExpressionFieldWState extends State<ExpressionFieldW> {
   @override
   Widget build(BuildContext context) {
     final color = widget._controller.hasError ? Colors.red : widget.color;
-    final textColor =
-        widget._controller.hasError ? Colors.red : Colors.yellow.shade100;
-
-    final width = MediaQuery.of(context).size.width *
+    final width =
+        MediaQuery.of(context).size.width *
         widget.maxWidthFactor *
         widget.hintWidthRatio;
+    final field = MathField(
+      controller: widget._controller.mathController,
+      autofocus: widget.autofocus,
+      variables: _allLetters,
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: const EdgeInsets.only(top: 10, bottom: 4),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: color),
+        ),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: color),
+        ),
+      ),
+      onSubmitted: (value) => _submit(),
+    );
     return Container(
       width: width,
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: SubmitOnLeave(
-        submit: _submit,
-        child: TextField(
-          autofocus: widget.autofocus,
-          enabled: widget._controller.isEnabled,
-          // submitting trigger a focus change : do not call _submit twice
-          // onSubmitted:
-
-          inputFormatters: [
-            TextInputFormatter.withFunction((oldValue, newValue) {
-              if (ExpressionFieldW.isTypingFunc(oldValue, newValue)) {
-                final sel = newValue.selection;
-                return newValue.copyWith(
-                    text: "${newValue.text}()",
-                    selection: sel.copyWith(
-                        baseOffset: sel.baseOffset + 1,
-                        extentOffset: sel.extentOffset + 1));
-              }
-              return newValue;
-            })
-          ],
-          keyboardType: TextInputType.visiblePassword,
-          controller: widget._controller.textController,
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.only(top: 10, bottom: 4),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: color,
-              ),
-            ),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: color,
-              ),
-            ),
-          ),
-          cursorColor: color,
-          style: TextStyle(color: textColor, letterSpacing: 1.5),
-          textAlign: TextAlign.center,
-          textAlignVertical: TextAlignVertical.center,
-        ),
-      ),
+      child: widget._controller.isEnabled
+          ? field
+          : ExcludeFocus(child: AbsorbPointer(child: field)),
     );
   }
 }
@@ -193,8 +167,7 @@ class ExpressionCell extends StatelessWidget {
   final ExpressionController controller;
   final TableCellVerticalAlignment align;
 
-  const ExpressionCell(this.color, this.controller, this.align, {Key? key})
-      : super(key: key);
+  const ExpressionCell(this.color, this.controller, this.align, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -202,11 +175,7 @@ class ExpressionCell extends StatelessWidget {
       verticalAlignment: align,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: ExpressionFieldW(
-          color,
-          controller,
-          maxWidthFactor: 0.2,
-        ),
+        child: ExpressionFieldW(color, controller, maxWidthFactor: 0.2),
       ),
     );
   }

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:math_keyboard/math_keyboard.dart';
-import 'package:math_keyboard/src/foundation/node.dart';
 
 /// Tests for [MathFieldEditingController.describeCursorContext], which produces
 /// the screen-reader announcement describing where the cursor is after a

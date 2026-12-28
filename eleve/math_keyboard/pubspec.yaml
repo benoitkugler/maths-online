@@ -14,13 +14,13 @@ dependencies:
   holding_gesture: ^1.2.0
   intl: ^0.20.2
   large_content_viewer: ^0.1.4
-  material_ui: ^1.11.1
+  material_ui: '>=0.0.1 <2.0.0'
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-  pedantic: ^1.11.0
+  flutter_localizations:
+    sdk: flutter
 
 flutter:
   fonts:
