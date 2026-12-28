@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:eleve/questions/expression_bridge.dart';
-import 'package:math_expressions/math_expressions.dart';
+import 'package:eleve/questions/expression_texnode.dart';
+import 'package:math_keyboard/math_keyboard.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -10,8 +11,7 @@ void main() {
       expect(parseServerExpression('4 / (2x)').serialize(), '4/(2x)');
       expect(parseServerExpression('x^2 + 4 /8 ').serialize(), 'x ^ 2 + 4/8');
       expect(parseServerExpression('2x').serialize(), '2x');
-      expect(parseServerExpression('(x+3)(x-1)').serialize(),
-          '(x + 3)(x - 1)');
+      expect(parseServerExpression('(x+3)(x-1)').serialize(), '(x + 3)(x - 1)');
       expect(parseServerExpression('x^-3').serialize(), 'x ^ (-3)');
       expect(parseServerExpression('-(x+1)').serialize(), '-(x + 1)');
       expect(parseServerExpression('2*(1+3)').serialize(), '2(1 + 3)');
@@ -146,59 +146,46 @@ void main() {
         'inv(A)',
         'trans(A)',
       ]) {
-        expect(() => parseServerExpression(input),
-            throwsA(isA<UnsupportedExpressionError>()),
-            reason: input);
+        expect(
+          () => parseServerExpression(input),
+          throwsA(isA<UnsupportedExpressionError>()),
+          reason: input,
+        );
       }
     });
   });
 
-  group('conversion to math_expressions', () {
-    test('operators and literals', () {
-      final expr = serverFormatToMathExpression('2x + 3');
-      expect(expr, isA<Plus>());
-      expect(expr.toString(), '((2.0 * x) + 3.0)');
-      expect(serverFormatToMathExpression('-e^(-x)'), isA<UnaryMinus>());
-      expect(serverFormatToMathExpression('4/8'), isA<Divide>());
-      expect(serverFormatToMathExpression('x^2'), isA<Power>());
+  group('TeXNode conversion', () {
+    String build(TeXNode node) =>
+        node.buildTeXString(cursorColor: null, placeholderWhenEmpty: false);
+
+    TeXNode toTeX(String input) =>
+        compoundToTeXNode(parseServerCompound(input));
+
+    test('expressions map to their TeXNode counterparts', () {
+      final cases = <String, String>{
+        '2x + 3': r'2\cdot{x}+3',
+        '4/8': r'\frac{4}{8}',
+        'x^2': '{x}^{2}',
+        'sqrt(2)': r'\sqrt{2}',
+        'ln(x)': r'\ln({x})',
+        'exp(x)': r'{e}^{{x}}',
+        'sin(x)': r'\sin({x})',
+        'arcsin(x)': r'\sin^{-1}({x})',
+        'abs(x)': r'\left|{x}\right|',
+        'π + e': r'{\pi}+{e}',
+      };
+      for (final MapEntry(key: input, value: expected) in cases.entries) {
+        expect(build(toTeX(input)), expected, reason: input);
+      }
     });
 
-    test('functions map to their math_expressions counterparts', () {
-      expect(serverFormatToMathExpression('sqrt(2)'), isA<Sqrt>());
-      expect(serverFormatToMathExpression('abs(x)'), isA<Abs>());
-      expect(serverFormatToMathExpression('log(x)'), isA<Ln>());
-      expect(serverFormatToMathExpression('exp(x)'), isA<Exponential>());
-      expect(serverFormatToMathExpression('sin(x)'), isA<Sin>());
-      expect(serverFormatToMathExpression('arcsin(x)'), isA<Asin>());
-      expect(serverFormatToMathExpression('cos(x)'), isA<Cos>());
-      expect(serverFormatToMathExpression('tan(x)'), isA<Tan>());
-      expect(serverFormatToMathExpression('acos(x)'), isA<Acos>());
-      expect(serverFormatToMathExpression('atan(x)'), isA<Atan>());
-    });
-
-    test('indexed variables are not editable', () {
-      expect(
-        () => serverFormatToMathExpression('x_1'),
-        throwsA(isA<UnsupportedExpressionError>()),
-      );
-      expect(
-        () => serverFormatToMathExpression('n!'),
-        throwsA(isA<UnsupportedExpressionError>()),
-      );
-      expect(
-        () => serverFormatToMathExpression('Ésaïe'),
-        throwsA(isA<UnsupportedExpressionError>()),
-      );
-    });
-  });
-
-  group('conversion from math_expressions', () {
-    test('round trips through the server format', () {
-      final cases = {
+    test('server format round-trips through TeXNode', () {
+      final cases = <String, String>{
         '2x + 3': '2x + 3',
-        '4 / (2x)': '4/(2x)',
-        'x^2 + 4 /8 ': 'x ^ 2 + 4/8',
         '-e^(-x)': '-exp(-x)',
+        '4/8': '4/8',
+        'x^2': 'x ^ 2',
         'sqrt(2)': 'sqrt(2)',
         'abs(x)': 'abs(x)',
         'ln(x)': 'log(x)',
@@ -206,33 +193,40 @@ void main() {
         'sin(x)+cos(y)': 'sin(x) + cos(y)',
         'π + e': 'π + e',
         'x*y': 'xy',
+        '(n + 1)n!': '(n + 1)n!',
+        'S_n + 1': 'S_n  + 1',
       };
       for (final MapEntry(key: input, value: expected) in cases.entries) {
-        final converted = expressionToServerFormat(
-            serverFormatToMathExpression(input));
-        expect(converted, expected, reason: input);
+        final back = teXNodeToCompound(toTeX(input));
+        expect(back.serialize(), expected, reason: input);
       }
     });
 
-    test('BoundVariable arguments are unwrapped', () {
-      final expression = Sin(Variable('x') + Number(1));
-      expect(expressionToServerFormat(expression), 'sin(x + 1)');
+    test('compounds round-trip through TeXNode', () {
+      final cases = ['{ 1 ; x^2 }', '( 1 ; 2 ; 3 )', ']2;4[', '[ -inf ; 3 ['];
+      for (final input in cases) {
+        final back = teXNodeToCompound(toTeX(input));
+        expect(
+          parseServerCompound(back.serialize()).serialize(),
+          parseServerCompound(input).serialize(),
+          reason: input,
+        );
+      }
     });
 
-    test('exponentials written as powers round trip to exp', () {
-      final expression = Power(Number(2.718281828459045), Variable('x'));
-      expect(expressionToServerFormat(expression), 'exp(x)');
-    });
-
-    test('unsupported expression types are rejected', () {
-      expect(() => expressionToServerFormat(Floor(Variable('x'))),
-          throwsA(isA<UnsupportedExpressionError>()));
-      expect(() => expressionToServerFormat(Variable('xy')),
-          throwsA(isA<UnsupportedExpressionError>()));
-      expect(() => expressionToServerFormat(Root(Number(3), Variable('x'))),
-          throwsA(isA<UnsupportedExpressionError>()));
-      expect(() => expressionToServerFormat(Log(Number(10), Variable('x'))),
-          throwsA(isA<UnsupportedExpressionError>()));
+    test('unsupported constructs are rejected', () {
+      expect(
+        () => teXNodeToCompound(parseTeXToNode(r'\sqrt[3]{x}')),
+        throwsA(isA<UnsupportedExpressionError>()),
+      );
+      expect(
+        () => teXNodeToCompound(parseTeXToNode(r'\log_{10}(x)')),
+        throwsA(isA<UnsupportedExpressionError>()),
+      );
+      expect(
+        () => teXNodeToCompound(parseTeXToNode('{xy}')),
+        throwsA(isA<UnsupportedExpressionError>()),
+      );
     });
   });
 
@@ -252,6 +246,15 @@ void main() {
           serialized,
           reason: line,
         );
+        final node = compoundToTeXNode(compound);
+        final back = teXNodeToCompound(node);
+        final node2 = compoundToTeXNode(back);
+        expect(
+          node2.buildTeXString(cursorColor: null, placeholderWhenEmpty: false),
+          node.buildTeXString(cursorColor: null, placeholderWhenEmpty: false),
+          reason: line,
+        );
+        parseServerCompound(back.serialize());
         switch (compound) {
           case MathVector():
             vectors++;
