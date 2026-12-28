@@ -44,29 +44,29 @@ class TeXNode {
   /// Shift courser to the left.
   NavigationState shiftCursorLeft() {
     if (courserPosition == 0) {
-      return NavigationState.end;
+      return .end;
     }
     removeCursor();
     courserPosition--;
     if (children[courserPosition] is TeXFunction) {
-      return NavigationState.func;
+      return .func;
     }
     setCursor();
-    return NavigationState.success;
+    return .success;
   }
 
   /// Shift courser to the right.
   NavigationState shiftCursorRight() {
     if (courserPosition == children.length - 1) {
-      return NavigationState.end;
+      return .end;
     }
     removeCursor();
     courserPosition++;
     if (children[courserPosition - 1] is TeXFunction) {
-      return NavigationState.func;
+      return .func;
     }
     setCursor();
-    return NavigationState.success;
+    return .success;
   }
 
   /// Adds a new node.
@@ -78,16 +78,16 @@ class TeXNode {
   /// Removes the last node.
   NavigationState remove() {
     if (courserPosition == 0) {
-      return NavigationState.end;
+      return .end;
     }
     removeCursor();
     courserPosition--;
     if (children[courserPosition] is TeXFunction) {
-      return NavigationState.func;
+      return .func;
     }
     children.removeAt(courserPosition);
     setCursor();
-    return NavigationState.success;
+    return .success;
   }
 
   /// Builds the TeX representation of this node.
@@ -150,9 +150,9 @@ class TeXFunction extends TeX {
   /// Returns the opening character for a function argument.
   String openingChar(TeXArg type) {
     switch (type) {
-      case TeXArg.braces:
+      case .braces:
         return '{';
-      case TeXArg.brackets:
+      case .brackets:
         return '[';
       default:
         return '(';
@@ -162,9 +162,9 @@ class TeXFunction extends TeX {
   /// Returns the closing character for a function argument.
   String closingChar(TeXArg type) {
     switch (type) {
-      case TeXArg.braces:
+      case .braces:
         return '}';
-      case TeXArg.brackets:
+      case .brackets:
         return ']';
       default:
         return ')';

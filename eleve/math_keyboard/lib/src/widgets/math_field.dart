@@ -23,7 +23,7 @@ class MathField extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.controller,
-    this.keyboardType = MathKeyboardType.expression,
+    this.keyboardType = .expression,
     this.variables = const ['x'],
     this.decoration = const InputDecoration(),
     this.onChanged,
@@ -589,7 +589,7 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
     final configs =
         <List<KeyboardButtonConfig>>[
           if (widget.keyboardType ==
-              MathKeyboardType.expression) ...<List<KeyboardButtonConfig>>[
+              .expression) ...<List<KeyboardButtonConfig>>[
             ...standardKeyboard,
             ...functionKeyboard,
           ] else if (widget.keyboardType == MathKeyboardType.numberOnly) ...[
@@ -640,7 +640,7 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       }
     }
 
-    if (widget.keyboardType == MathKeyboardType.numberOnly) {
+    if (widget.keyboardType == .numberOnly) {
       // Return early in number-only mode because the handlers below are only
       // for variables/constants.
       return null;
@@ -1038,12 +1038,12 @@ class MathFieldEditingController extends ChangeNotifier {
         : currentNode.shiftCursorLeft();
     switch (state) {
       // CASE 1: Courser was moved 1 position to the left in the current node.
-      case NavigationState.success:
+      case .success:
         notifyListeners();
         return;
       // CASE 2: The upcoming tex is a function.
       // We want to step in this function rather than skipping/deleting it.
-      case NavigationState.func:
+      case .func:
         final pos = currentNode.courserPosition;
         currentNode = (currentNode.children[pos] as TeXFunction).argNodes.last;
         currentNode.courserPosition = currentNode.children.length;
@@ -1051,7 +1051,7 @@ class MathFieldEditingController extends ChangeNotifier {
         notifyListeners();
         return;
       // CASE 3: The courser is already at the beginning of this node.
-      case NavigationState.end:
+      case .end:
         // If the current node is the root, we can't navigate further.
         if (currentNode.parent == null) {
           return;
@@ -1084,12 +1084,12 @@ class MathFieldEditingController extends ChangeNotifier {
     final state = currentNode.shiftCursorRight();
     switch (state) {
       // CASE 1: Courser was moved 1 position to the right in the current node.
-      case NavigationState.success:
+      case .success:
         notifyListeners();
         return;
       // CASE 2: The upcoming tex is a function.
       // We want to step in this function rather than skipping it.
-      case NavigationState.func:
+      case .func:
         final pos = currentNode.courserPosition - 1;
         currentNode = (currentNode.children[pos] as TeXFunction).argNodes.first;
         currentNode.courserPosition = 0;
@@ -1097,7 +1097,7 @@ class MathFieldEditingController extends ChangeNotifier {
         notifyListeners();
         return;
       // CASE 3: The courser is already at the end of this node.
-      case NavigationState.end:
+      case .end:
         // If the current node is the root, we can't navigate further.
         if (currentNode.parent == null) {
           return;

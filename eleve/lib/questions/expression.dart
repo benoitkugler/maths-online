@@ -36,7 +36,7 @@ class ExpressionController extends FieldController {
       TeXFunction(
         r'\frac',
         root,
-        [TeXArg.braces, TeXArg.braces],
+        [.braces, .braces],
         [numerator, denominator],
       ),
     );

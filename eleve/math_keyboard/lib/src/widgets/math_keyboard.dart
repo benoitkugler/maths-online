@@ -44,7 +44,7 @@ class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     Key? key,
     required this.controller,
-    this.type = MathKeyboardType.expression,
+    this.type = .expression,
     this.variables = const [],
     this.onSubmit,
     this.insetsState,
@@ -165,7 +165,7 @@ class MathKeyboard extends StatelessWidget {
     // by side with a full-height submit key, instead of paging. The number-only
     // keyboard keeps its compact paged layout.
     final isLandscape =
-        type != MathKeyboardType.numberOnly &&
+        type != .numberOnly &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
     final curvedSlideAnimation = CurvedAnimation(
@@ -359,7 +359,7 @@ class MathKeyboard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (type != MathKeyboardType.numberOnly) ...[
+              if (type != .numberOnly) ...[
                 Semantics(
                   role: SemanticsRole.region,
                   container: true,
@@ -378,10 +378,10 @@ class MathKeyboard extends StatelessWidget {
               ],
               _Buttons(
                 controller: controller,
-                page1: type == MathKeyboardType.numberOnly
+                page1: type == .numberOnly
                     ? numberKeyboard
                     : standardKeyboard,
-                page2: type == MathKeyboardType.numberOnly
+                page2: type == .numberOnly
                     ? null
                     : functionKeyboard,
                 onSubmit: onSubmit,
@@ -784,7 +784,7 @@ abstract final class _Keys {
         flex: config.flex,
         icon: Icons.backspace,
         semanticsLabel: semantics.deleteLabel,
-        tier: MathKeyboardKeyTier.utility,
+        tier: .utility,
         style: style,
         fontSize: fontSize,
         onTap: () => controller.goBack(deleteMode: true),
@@ -800,7 +800,7 @@ abstract final class _Keys {
         semanticsLabel: controller.secondPage
             ? semantics.showNumbersKeyboardLabel
             : semantics.showFunctionsKeyboardLabel,
-        tier: MathKeyboardKeyTier.utility,
+        tier: .utility,
         style: style,
         semantics: semantics,
         fontSize: fontSize,
@@ -810,7 +810,7 @@ abstract final class _Keys {
         icon: Icons.chevron_left_rounded,
         semanticsLabel: semantics.moveCursorLeftLabel,
         semanticsValue: controller.describeCursorContext(semantics),
-        tier: MathKeyboardKeyTier.neutral,
+        tier: .neutral,
         style: style,
         fontSize: fontSize,
         onTap: controller.goBack,
@@ -820,7 +820,7 @@ abstract final class _Keys {
         icon: Icons.chevron_right_rounded,
         semanticsLabel: semantics.moveCursorRightLabel,
         semanticsValue: controller.describeCursorContext(semantics),
-        tier: MathKeyboardKeyTier.neutral,
+        tier: .neutral,
         style: style,
         fontSize: fontSize,
         onTap: controller.goNext,
@@ -829,7 +829,7 @@ abstract final class _Keys {
         flex: config.flex,
         icon: Icons.keyboard_return,
         semanticsLabel: semantics.submitLabel,
-        tier: MathKeyboardKeyTier.primary,
+        tier: .primary,
         style: style,
         semantics: semantics,
         fontSize: fontSize,

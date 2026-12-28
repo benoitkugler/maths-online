@@ -30,11 +30,11 @@ enum MathOperator {
   pow;
 
   String get text => switch (this) {
-    MathOperator.plus => '+',
-    MathOperator.minus => '-',
-    MathOperator.mult => '*',
-    MathOperator.div => '/',
-    MathOperator.pow => '^',
+    .plus => '+',
+    .minus => '-',
+    .mult => '*',
+    .div => '/',
+    .pow => '^',
   };
 }
 
@@ -51,16 +51,16 @@ enum MathFunctionName {
   sqrt;
 
   String get text => switch (this) {
-    MathFunctionName.log => 'log',
-    MathFunctionName.exp => 'exp',
-    MathFunctionName.sin => 'sin',
-    MathFunctionName.cos => 'cos',
-    MathFunctionName.tan => 'tan',
-    MathFunctionName.asin => 'asin',
-    MathFunctionName.acos => 'acos',
-    MathFunctionName.atan => 'atan',
-    MathFunctionName.abs => 'abs',
-    MathFunctionName.sqrt => 'sqrt',
+    .log => 'log',
+    .exp => 'exp',
+    .sin => 'sin',
+    .cos => 'cos',
+    .tan => 'tan',
+    .asin => 'asin',
+    .acos => 'acos',
+    .atan => 'atan',
+    .abs => 'abs',
+    .sqrt => 'sqrt',
   };
 }
 
@@ -68,20 +68,20 @@ enum MathFunctionName {
 /// case-sensitive in the Go parser; the extra spellings below are the aliases
 /// it explicitly supports.
 const Map<String, MathFunctionName> mathFunctionAliases = {
-  'log': MathFunctionName.log,
-  'ln': MathFunctionName.log,
-  'exp': MathFunctionName.exp,
-  'sin': MathFunctionName.sin,
-  'cos': MathFunctionName.cos,
-  'tan': MathFunctionName.tan,
-  'asin': MathFunctionName.asin,
-  'arcsin': MathFunctionName.asin,
-  'acos': MathFunctionName.acos,
-  'arccos': MathFunctionName.acos,
-  'atan': MathFunctionName.atan,
-  'arctan': MathFunctionName.atan,
-  'abs': MathFunctionName.abs,
-  'sqrt': MathFunctionName.sqrt,
+  'log': .log,
+  'ln': .log,
+  'exp': .exp,
+  'sin': .sin,
+  'cos': .cos,
+  'tan': .tan,
+  'asin': .asin,
+  'arcsin': .asin,
+  'acos': .acos,
+  'arccos': .acos,
+  'atan': .atan,
+  'arctan': .atan,
+  'abs': .abs,
+  'sqrt': .sqrt,
 };
 
 /// Compound open delimiters and their closing counterpart.
@@ -208,7 +208,7 @@ class Expr extends Compound {
       case NumberAtom(:final value):
         return _formatNumber(value);
       case ConstantAtom(:final constant):
-        return constant == MathConstant.pi ? 'π' : 'e';
+        return constant == .pi ? 'π' : 'e';
       case VariableAtom(:final name, :final indice):
         // The Go Variable.String adds a trailing space after a short index to
         // avoid ambiguities such as x_Ay_A.
@@ -229,21 +229,21 @@ class Expr extends Compound {
     final leftCode = _parenthesize(left, op, true);
     final rightCode = _parenthesize(right, op, false);
     switch (op) {
-      case MathOperator.plus:
+      case .plus:
         if (rightCode.startsWith('-')) {
           return '$leftCode - ${rightCode.substring(1)}';
         }
         return '$leftCode + $rightCode';
-      case MathOperator.minus:
+      case .minus:
         return '$leftCode - $rightCode';
-      case MathOperator.mult:
+      case .mult:
         if (_shouldOmitTimes(left, rightCode, right)) {
           return '$leftCode$rightCode';
         }
         return '$leftCode * $rightCode';
-      case MathOperator.div:
+      case .div:
         return '$leftCode/$rightCode';
-      case MathOperator.pow:
+      case .pow:
         return '$leftCode ${op.text} $rightCode';
     }
   }
@@ -258,17 +258,17 @@ class Expr extends Compound {
   static bool _needParenthesis(Expr expr, MathOperator op, bool isLeft) {
     if (expr.atom case OperatorAtom(op: final childOp)) {
       switch (op) {
-        case MathOperator.minus:
+        case .minus:
           return !isLeft && childOp.index <= MathOperator.minus.index;
-        case MathOperator.pow:
-          return childOp == MathOperator.pow
+        case .pow:
+          return childOp == .pow
               ? isLeft
               : childOp.index < MathOperator.pow.index;
-        case MathOperator.mult:
-          if (!isLeft && childOp == MathOperator.div) return true;
+        case .mult:
+          if (!isLeft && childOp == .div) return true;
           return op.index > childOp.index;
-        case MathOperator.plus:
-        case MathOperator.div:
+        case .plus:
+        case .div:
           return op.index > childOp.index;
       }
     }
@@ -715,7 +715,7 @@ class _Parser {
       }
       if (_startsMultiplicand(left)) {
         left = Expr(
-          const OperatorAtom(MathOperator.mult),
+          const OperatorAtom(.mult),
           left: left,
           right: _unary(),
         );
@@ -752,7 +752,7 @@ class _Parser {
       // -3/2 is -(3/2), not (-3)/2.
       final operand = _multiplicative();
       return op == '-'
-          ? Expr(const OperatorAtom(MathOperator.minus), right: operand)
+          ? Expr(const OperatorAtom(.minus), right: operand)
           : operand;
     }
     return _power();
@@ -763,7 +763,7 @@ class _Parser {
     if (_peek.kind == _TokenKind.op && _peek.text == '^') {
       _next();
       return Expr(
-        const OperatorAtom(MathOperator.pow),
+        const OperatorAtom(.pow),
         left: base,
         right: _unary(),
       );
@@ -805,10 +805,10 @@ class _Parser {
   Expr _name(_Token token) {
     final name = token.text;
     if (name == 'pi' || name == 'π') {
-      return Expr(const ConstantAtom(MathConstant.pi));
+      return Expr(const ConstantAtom(.pi));
     }
     if (name == 'e') {
-      return Expr(const ConstantAtom(MathConstant.e));
+      return Expr(const ConstantAtom(.e));
     }
     if (name == 'inf' || name == 'Inf' || name == 'INF') {
       return Expr(NumberAtom(double.infinity));
@@ -857,15 +857,15 @@ class _Parser {
   MathOperator _operatorFromText(String text) {
     switch (text) {
       case '+':
-        return MathOperator.plus;
+        return .plus;
       case '-':
-        return MathOperator.minus;
+        return .minus;
       case '*':
-        return MathOperator.mult;
+        return .mult;
       case '/':
-        return MathOperator.div;
+        return .div;
       case '^':
-        return MathOperator.pow;
+        return .pow;
       default:
         throw UnsupportedExpressionError(
           'Unknown operator "$text"',

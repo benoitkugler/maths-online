@@ -68,7 +68,7 @@ List<TeX> _exprToTeX(
   final needsParens =
       parentOp != null &&
       (Expr.needsParenthesis(expr, parentOp, isLeft) ||
-          (parentOp == MathOperator.pow && isLeft && _isExp(expr)));
+          (parentOp == .pow && isLeft && _isExp(expr)));
   if (needsParens) {
     return [const TeXLeaf('('), ...content, const TeXLeaf(')')];
   }
@@ -77,7 +77,7 @@ List<TeX> _exprToTeX(
 
 bool _isExp(Expr expr) =>
     expr.atom is FunctionAtom &&
-    (expr.atom as FunctionAtom).function == MathFunctionName.exp;
+    (expr.atom as FunctionAtom).function == .exp;
 
 List<TeX> _exprContent(Expr expr, TeXNode parent) {
   final atom = expr.atom;
@@ -88,7 +88,7 @@ List<TeX> _exprContent(Expr expr, TeXNode parent) {
       }
       return [for (final c in formatNumberTeX(value).split('')) TeXLeaf(c)];
     case ConstantAtom(:final constant):
-      return [TeXLeaf(constant == MathConstant.pi ? r'{\pi}' : '{e}')];
+      return [TeXLeaf(constant == .pi ? r'{\pi}' : '{e}')];
     case VariableAtom(:final name, :final indice):
       if (indice.isEmpty) {
         return [TeXLeaf('{$name}')];
@@ -96,7 +96,7 @@ List<TeX> _exprContent(Expr expr, TeXNode parent) {
       final argNode = TeXNode(null)..children.add(TeXLeaf(indice));
       return [
         TeXLeaf('{$name}'),
-        TeXFunction('_', parent, [TeXArg.braces], [argNode]),
+        TeXFunction('_', parent, [.braces], [argNode]),
       ];
     case OperatorAtom(:final op):
       return _operatorToTeX(expr, op, parent);
@@ -106,18 +106,18 @@ List<TeX> _exprContent(Expr expr, TeXNode parent) {
       // Factorial binds tighter than any operator: a power context
       // parenthesizes every operator child, which is exactly what is needed.
       return [
-        ..._exprToTeX(expr.left!, MathOperator.pow, parent, true),
+        ..._exprToTeX(expr.left!, .pow, parent, true),
         const TeXLeaf('!'),
       ];
   }
 }
 
 List<TeX> _operatorToTeX(Expr expr, MathOperator op, TeXNode parent) {
-  if (op == MathOperator.minus && expr.left == null) {
+  if (op == .minus && expr.left == null) {
     return [const TeXLeaf('-'), ..._exprToTeX(expr.right!, op, parent, false)];
   }
   switch (op) {
-    case MathOperator.div:
+    case .div:
       // A structural fraction: its arguments are delimited, so no
       // parentheses are needed around the operands.
       final numerator = TeXNode(null)
@@ -128,11 +128,11 @@ List<TeX> _operatorToTeX(Expr expr, MathOperator op, TeXNode parent) {
         TeXFunction(
           r'\frac',
           parent,
-          [TeXArg.braces, TeXArg.braces],
+          [.braces, .braces],
           [numerator, denominator],
         ),
       ];
-    case MathOperator.pow:
+    case .pow:
       // The exponent is delimited by ^{}, the base follows the usual
       // precedence rules.
       final base = _exprToTeX(expr.left!, op, parent, true);
@@ -140,16 +140,16 @@ List<TeX> _operatorToTeX(Expr expr, MathOperator op, TeXNode parent) {
         ..children.addAll(_exprToTeX(expr.right!, null, parent, false));
       return [
         ...base,
-        TeXFunction('^', parent, [TeXArg.braces], [exponent]),
+        TeXFunction('^', parent, [.braces], [exponent]),
       ];
     default:
       final left = _exprToTeX(expr.left!, op, parent, true);
       final right = _exprToTeX(expr.right!, op, parent, false);
       final operator = switch (op) {
-        MathOperator.plus => '+',
-        MathOperator.minus => '-',
-        MathOperator.mult => r'\cdot',
-        MathOperator.div || MathOperator.pow => throw StateError('Unreachable'),
+        .plus => '+',
+        .minus => '-',
+        .mult => r'\cdot',
+        .div || .pow => throw StateError('Unreachable'),
       };
       return [...left, TeXLeaf(operator), ...right];
   }
@@ -158,22 +158,22 @@ List<TeX> _operatorToTeX(Expr expr, MathOperator op, TeXNode parent) {
 List<TeX> _functionToTeX(Expr expr, MathFunctionName function, TeXNode parent) {
   final arg = expr.right!;
   switch (function) {
-    case MathFunctionName.sqrt:
+    case .sqrt:
       final argNode = TeXNode(null)
         ..children.addAll(_exprToTeX(arg, null, parent, false));
       return [
-        TeXFunction(r'\sqrt', parent, [TeXArg.braces], [argNode]),
+        TeXFunction(r'\sqrt', parent, [.braces], [argNode]),
       ];
-    case MathFunctionName.exp:
+    case .exp:
       // exp(x) is rendered as {e}^{x}, matching the keyboard and the server
       // normalization of e^x.
       final exponent = TeXNode(null)
         ..children.addAll(_exprToTeX(arg, null, parent, false));
       return [
         const TeXLeaf('{e}'),
-        TeXFunction('^', parent, [TeXArg.braces], [exponent]),
+        TeXFunction('^', parent, [.braces], [exponent]),
       ];
-    case MathFunctionName.abs:
+    case .abs:
       return [
         const TeXLeaf(r'\left|'),
         ..._exprToTeX(arg, null, parent, false),
@@ -181,16 +181,16 @@ List<TeX> _functionToTeX(Expr expr, MathFunctionName function, TeXNode parent) {
       ];
     default:
       final opener = switch (function) {
-        MathFunctionName.log => r'\ln(',
-        MathFunctionName.sin => r'\sin(',
-        MathFunctionName.cos => r'\cos(',
-        MathFunctionName.tan => r'\tan(',
-        MathFunctionName.asin => r'\sin^{-1}(',
-        MathFunctionName.acos => r'\cos^{-1}(',
-        MathFunctionName.atan => r'\tan^{-1}(',
-        MathFunctionName.sqrt ||
-        MathFunctionName.exp ||
-        MathFunctionName.abs => throw StateError('Unreachable'),
+        .log => r'\ln(',
+        .sin => r'\sin(',
+        .cos => r'\cos(',
+        .tan => r'\tan(',
+        .asin => r'\sin^{-1}(',
+        .acos => r'\cos^{-1}(',
+        .atan => r'\tan^{-1}(',
+        .sqrt ||
+        .exp ||
+        .abs => throw StateError('Unreachable'),
       };
       return [
         TeXLeaf(opener),
@@ -217,13 +217,13 @@ Compound teXNodeToCompound(TeXNode node) {
 
 /// Flat leaves opening a function argument, up to their matching `)` leaf.
 const _functionOpeners = <String, MathFunctionName>{
-  r'\sin(': MathFunctionName.sin,
-  r'\cos(': MathFunctionName.cos,
-  r'\tan(': MathFunctionName.tan,
-  r'\ln(': MathFunctionName.log,
-  r'\sin^{-1}(': MathFunctionName.asin,
-  r'\cos^{-1}(': MathFunctionName.acos,
-  r'\tan^{-1}(': MathFunctionName.atan,
+  r'\sin(': .sin,
+  r'\cos(': .cos,
+  r'\tan(': .tan,
+  r'\ln(': .log,
+  r'\sin^{-1}(': .asin,
+  r'\cos^{-1}(': .acos,
+  r'\tan^{-1}(': .atan,
 };
 
 bool _isDigitString(String s) =>
@@ -374,7 +374,7 @@ class _Reader {
         return left;
       }
       _pos++;
-      final op = t.expression == '+' ? MathOperator.plus : MathOperator.minus;
+      final MathOperator op = t.expression == '+' ? .plus : .minus;
       left = Expr(OperatorAtom(op), left: left, right: _parseMultiplicative());
     }
   }
@@ -387,7 +387,7 @@ class _Reader {
         if (t.expression == r'\cdot' || t.expression == '*') {
           _pos++;
           left = Expr(
-            const OperatorAtom(MathOperator.mult),
+            const OperatorAtom(.mult),
             left: left,
             right: _parseUnary(),
           );
@@ -396,7 +396,7 @@ class _Reader {
         if (t.expression == '/' || t.expression == r'\div') {
           _pos++;
           left = Expr(
-            const OperatorAtom(MathOperator.div),
+            const OperatorAtom(.div),
             left: left,
             right: _parseUnary(),
           );
@@ -405,7 +405,7 @@ class _Reader {
       }
       if (_startsMultiplicand(left)) {
         left = Expr(
-          const OperatorAtom(MathOperator.mult),
+          const OperatorAtom(.mult),
           left: left,
           right: _parseUnary(),
         );
@@ -459,7 +459,7 @@ class _Reader {
       // Unary signs bind looser than * and /, as in the Go parser.
       final operand = _parseMultiplicative();
       if (t.expression == '-') {
-        return Expr(const OperatorAtom(MathOperator.minus), right: operand);
+        return Expr(const OperatorAtom(.minus), right: operand);
       }
       return operand;
     }
@@ -479,12 +479,12 @@ class _Reader {
       // normalizes e^x to exp(x) as well.
       if (result.atom case ConstantAtom(
         :final constant,
-      ) when constant == MathConstant.e) {
-        result = Expr(const FunctionAtom(MathFunctionName.exp), right: arg);
+      ) when constant == .e) {
+        result = Expr(const FunctionAtom(.exp), right: arg);
         continue;
       }
       result = Expr(
-        const OperatorAtom(MathOperator.pow),
+        const OperatorAtom(.pow),
         left: result,
         right: arg,
       );
@@ -556,16 +556,16 @@ class _Reader {
     if (e == r'\left|') {
       final arg = _parseAdditive();
       _expectLeaf(r'\right|');
-      return Expr(const FunctionAtom(MathFunctionName.abs), right: arg);
+      return Expr(const FunctionAtom(.abs), right: arg);
     }
     if (e == r'\infty') {
       return Expr(NumberAtom(double.infinity));
     }
     if (e == '{e}') {
-      return Expr(const ConstantAtom(MathConstant.e));
+      return Expr(const ConstantAtom(.e));
     }
     if (e == r'{\pi}') {
-      return Expr(const ConstantAtom(MathConstant.pi));
+      return Expr(const ConstantAtom(.pi));
     }
     if (_isVariableLeaf(e)) {
       return Expr(VariableAtom(e.substring(1, e.length - 1)));
@@ -604,17 +604,17 @@ class _Reader {
       case r'\frac':
         _pos++;
         return Expr(
-          const OperatorAtom(MathOperator.div),
+          const OperatorAtom(.div),
           left: _parseNodeExpr(function.argNodes[0]),
           right: _parseNodeExpr(function.argNodes[1]),
         );
       case r'\sqrt':
         _pos++;
-        if (function.args.length == 2 && function.args[0] == TeXArg.brackets) {
+        if (function.args.length == 2 && function.args[0] == .brackets) {
           final degree = _parseNodeExpr(function.argNodes[0]);
           if (degree.atom case NumberAtom(:final value) when value == 2) {
             return Expr(
-              const FunctionAtom(MathFunctionName.sqrt),
+              const FunctionAtom(.sqrt),
               right: _parseNodeExpr(function.argNodes[1]),
             );
           }
@@ -623,7 +623,7 @@ class _Reader {
           );
         }
         return Expr(
-          const FunctionAtom(MathFunctionName.sqrt),
+          const FunctionAtom(.sqrt),
           right: _parseNodeExpr(function.argNodes[0]),
         );
       case r'\log_':
@@ -631,9 +631,9 @@ class _Reader {
         final base = _parseNodeExpr(function.argNodes[0]);
         if (base.atom case ConstantAtom(
           :final constant,
-        ) when constant == MathConstant.e) {
+        ) when constant == .e) {
           return Expr(
-            const FunctionAtom(MathFunctionName.log),
+            const FunctionAtom(.log),
             right: _parseNodeExpr(function.argNodes[1]),
           );
         }
