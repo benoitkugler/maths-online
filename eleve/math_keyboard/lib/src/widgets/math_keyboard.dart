@@ -44,7 +44,12 @@ class MathKeyboard extends StatelessWidget {
     this.onExitToNext,
     this.onClose,
     this.padding = const EdgeInsets.only(bottom: 4, left: 4, right: 4),
+    this.landscapeFunctionRowCount = 3,
   }) : assert(
+         landscapeFunctionRowCount >= 0,
+         'landscapeFunctionRowCount must be non-negative.',
+       ),
+       assert(
          focusScopeNode != null ||
              (onExitToField == null && onExitToNext == null),
          'Provide focusScopeNode when supplying onExitToField/onExitToNext — '
@@ -80,6 +85,10 @@ class MathKeyboard extends StatelessWidget {
 
   /// Rows of keys shown on the symbols page, below the [variables] row.
   final List<List<KeyboardButtonConfig>> symbolPageKeys;
+
+  /// Number of leading [symbolPageKeys] rows shown in the landscape function
+  /// column. Defaults to three for compatibility with the standard layout.
+  final int landscapeFunctionRowCount;
 
   /// The visual styling of the keyboard.
   ///
@@ -156,9 +165,16 @@ class MathKeyboard extends StatelessWidget {
     if (isLandscape) {
       return areUnique([
         ...symbolKeys,
-        ...flatten(_landscapeFunctionRows(symbolPageKeys)),
         ...flatten(
-          _landscapeNumberRows(numberPageKeys, symbolPageKeys, symbolKeys),
+          _landscapeFunctionRows(symbolPageKeys, landscapeFunctionRowCount),
+        ),
+        ...flatten(
+          _landscapeNumberRows(
+            numberPageKeys,
+            symbolPageKeys,
+            symbolKeys,
+            landscapeFunctionRowCount,
+          ),
         ),
       ]);
     }
@@ -430,6 +446,7 @@ class MathKeyboard extends StatelessWidget {
             symbolKeys: symbolKeys,
             numberPageKeys: numberPageKeys,
             symbolPageKeys: symbolPageKeys,
+            landscapeFunctionRowCount: landscapeFunctionRowCount,
             onSubmit: onSubmit,
             style: style,
             semantics: semantics,
@@ -538,7 +555,8 @@ List<BasicKeyboardButtonConfig> _variableConfigs(List<String> variables) => [
 /// The function rows shown beside the numbers in landscape.
 List<List<KeyboardButtonConfig>> _landscapeFunctionRows(
   List<List<KeyboardButtonConfig>> symbolPageKeys,
-) => symbolPageKeys.take(3).toList();
+  int functionRowCount,
+) => symbolPageKeys.take(functionRowCount).toList();
 
 /// Builds the numbers column for landscape from consumer-owned rows.
 ///
@@ -550,10 +568,17 @@ List<List<KeyboardButtonConfig>> _landscapeNumberRows(
   List<List<KeyboardButtonConfig>> numberPageKeys,
   List<List<KeyboardButtonConfig>> symbolPageKeys,
   List<BasicKeyboardButtonConfig> symbolKeys,
+  int functionRowCount,
 ) {
   final rows = numberPageKeys.take(3).toList();
-  final visibleRows = [...numberPageKeys.take(3), ...symbolPageKeys.take(3)];
-  final remainingRows = [...numberPageKeys.skip(3), ...symbolPageKeys.skip(3)];
+  final visibleRows = [
+    ...numberPageKeys.take(3),
+    ...symbolPageKeys.take(functionRowCount),
+  ];
+  final remainingRows = [
+    ...numberPageKeys.skip(3),
+    ...symbolPageKeys.skip(functionRowCount),
+  ];
   final visibleBasicIdentities = <String>{
     ...symbolKeys.map((config) => config.identity),
     ...visibleRows
@@ -623,10 +648,10 @@ List<List<KeyboardButtonConfig>> _landscapeNumberRows(
   return [...rows, extraRow];
 }
 
-/// Widget showing the horizontally scrollable top row of symbol/variable keys.
-class _Variables extends StatelessWidget {
-  /// Constructs a [_Variables] Widget.
-  const _Variables({
+/// Widget showing a horizontally scrollable row of keys.
+class _ScrollableKeys extends StatelessWidget {
+  /// Constructs a [_ScrollableKeys] Widget.
+  const _ScrollableKeys({
     Key? key,
     required this.controller,
     required this.configs,
@@ -635,6 +660,8 @@ class _Variables extends StatelessWidget {
     required this.fontSize,
     required this.keyHeight,
     this.leadingPadding,
+    this.variableSemantics = true,
+    this.focusOrder,
   }) : super(key: key);
 
   /// The editing controller for the math field that the variables are connected
@@ -658,6 +685,12 @@ class _Variables extends StatelessWidget {
 
   /// The leading inset of the row; defaults to [MathKeyboardStyle.horizontalPadding].
   final double? leadingPadding;
+
+  /// Whether plain variable configs should use variable semantics labels.
+  final bool variableSemantics;
+
+  /// Optional traversal order for each key, indexed like [configs].
+  final double Function(int index)? focusOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -691,30 +724,41 @@ class _Variables extends StatelessWidget {
                   return SizedBox(
                     width: keyWidth,
                     child: Builder(
-                      builder: (itemContext) => _Keys.basicButton(
-                        context,
-                        config,
-                        controller: controller,
-                        style: style,
-                        semantics: semantics,
-                        fontSize: fontSize,
-                        semanticsLabelOverride:
-                            _isPlainVariable(config) && config.value.length == 3
-                            ? semantics.variableLabel(
-                                config.value.substring(1, 2),
-                              )
-                            : null,
-                        onFocusChange: (focused) {
-                          if (!focused) return;
-                          // Keep the focused key visible under keyboard and
-                          // switch-access navigation.
-                          Scrollable.ensureVisible(
-                            itemContext,
-                            alignment: 0.5,
-                            duration: const Duration(milliseconds: 100),
-                          );
-                        },
-                      ),
+                      builder: (itemContext) {
+                        final button = _Keys.basicButton(
+                          context,
+                          config,
+                          controller: controller,
+                          style: style,
+                          semantics: semantics,
+                          fontSize: fontSize,
+                          semanticsLabelOverride:
+                              variableSemantics &&
+                                  _isPlainVariable(config) &&
+                                  config.value.length == 3
+                              ? semantics.variableLabel(
+                                  config.value.substring(1, 2),
+                                )
+                              : null,
+                          onFocusChange: (focused) {
+                            if (!focused) return;
+                            // Keep the focused key visible under keyboard and
+                            // switch-access navigation.
+                            Scrollable.ensureVisible(
+                              itemContext,
+                              alignment: 0.5,
+                              duration: const Duration(milliseconds: 100),
+                            );
+                          },
+                        );
+                        final order = focusOrder?.call(index);
+                        return order == null
+                            ? button
+                            : FocusTraversalOrder(
+                                order: NumericFocusOrder(order),
+                                child: button,
+                              );
+                      },
                     ),
                   );
                 },
@@ -794,6 +838,57 @@ class _Buttons extends StatelessWidget {
         // `page2`).
         final showSecondPage = controller.secondPage && page2 != null;
         final layout = showSecondPage ? page2! : page1!;
+
+        Widget buttonRow(
+          List<KeyboardButtonConfig> configs, {
+          bool scrollable = false,
+        }) {
+          final isScrollable =
+              scrollable &&
+              configs.length > 5 &&
+              configs.every((config) => config is BasicKeyboardButtonConfig);
+          if (isScrollable) {
+            return _ScrollableKeys(
+              controller: controller,
+              configs: configs.cast<BasicKeyboardButtonConfig>(),
+              style: style,
+              semantics: semantics,
+              fontSize: fontSize,
+              keyHeight: keyHeight,
+              leadingPadding: style.horizontalPadding,
+              variableSemantics: false,
+            );
+          }
+          return SizedBox(
+            height: keyHeight,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: style.horizontalPadding,
+              ),
+              child: Row(
+                // Stretch keys to fill the fixed row height so each button
+                // is exactly [keyHeight] tall instead of shrink-wrapping to
+                // its label.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < configs.length; index++) ...[
+                    if (index > 0) SizedBox(width: style.rowSpacing),
+                    _Keys.button(
+                      context,
+                      configs[index],
+                      controller: controller,
+                      style: style,
+                      semantics: semantics,
+                      fontSize: fontSize,
+                      onSubmit: onSubmit,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
         // The visible page is a landmark region, named for whichever page
         // (numbers or functions) is currently showing, so a screen reader can
         // jump to it.
@@ -815,7 +910,7 @@ class _Buttons extends StatelessWidget {
                   container: true,
                   explicitChildNodes: true,
                   label: semantics.variablesGroupLabel,
-                  child: _Variables(
+                  child: _ScrollableKeys(
                     controller: controller,
                     configs: showSecondPage
                         ? _variableConfigs(variables)
@@ -830,37 +925,11 @@ class _Buttons extends StatelessWidget {
               ],
               for (var rowIndex = 0; rowIndex < layout.length; rowIndex++) ...[
                 if (rowIndex > 0) SizedBox(height: style.rowSpacing),
-                SizedBox(
-                  height: keyHeight,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: style.horizontalPadding,
-                    ),
-                    child: Row(
-                      // Stretch keys to fill the fixed row height so each button
-                      // is exactly [keyHeight] tall instead of shrink-wrapping to
-                      // its label.
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (
-                          var index = 0;
-                          index < layout[rowIndex].length;
-                          index++
-                        ) ...[
-                          if (index > 0) SizedBox(width: style.rowSpacing),
-                          _Keys.button(
-                            context,
-                            layout[rowIndex][index],
-                            controller: controller,
-                            style: style,
-                            semantics: semantics,
-                            fontSize: fontSize,
-                            onSubmit: onSubmit,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                // Only the first symbol-page row opts into portrait scrolling;
+                // wide delimiter and other rows keep the fixed layout.
+                buttonRow(
+                  layout[rowIndex],
+                  scrollable: showSecondPage && rowIndex == 0,
                 ),
               ],
             ],
@@ -1077,6 +1146,7 @@ class _LandscapeButtons extends StatelessWidget {
     required this.symbolKeys,
     required this.numberPageKeys,
     required this.symbolPageKeys,
+    required this.landscapeFunctionRowCount,
     required this.onSubmit,
     required this.style,
     required this.semantics,
@@ -1089,6 +1159,7 @@ class _LandscapeButtons extends StatelessWidget {
   final List<BasicKeyboardButtonConfig> symbolKeys;
   final List<List<KeyboardButtonConfig>> numberPageKeys;
   final List<List<KeyboardButtonConfig>> symbolPageKeys;
+  final int landscapeFunctionRowCount;
   final VoidCallback? onSubmit;
   final MathKeyboardStyle style;
   final MathKeyboardSemantics semantics;
@@ -1100,11 +1171,6 @@ class _LandscapeButtons extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
-        // The symbols (variables + three function rows) and numbers sections
-        // each have four rows, so both columns and the full-height submit key
-        // are this tall.
-        final columnHeight = keyHeight * 4 + style.rowSpacing * 3;
-
         // [nextOrder], when given, pins each key an explicit traversal order so
         // tab follows the configured row-major layout instead of the geometry
         // of the (unevenly sized) cells.
@@ -1112,6 +1178,26 @@ class _LandscapeButtons extends StatelessWidget {
           List<KeyboardButtonConfig> configs, {
           int Function()? nextOrder,
         }) {
+          final orders = nextOrder == null
+              ? null
+              : List<double>.generate(
+                  configs.length,
+                  (_) => nextOrder().toDouble(),
+                );
+          if (configs.length > 5 &&
+              configs.every((config) => config is BasicKeyboardButtonConfig)) {
+            return _ScrollableKeys(
+              controller: controller,
+              configs: configs.cast<BasicKeyboardButtonConfig>(),
+              style: style,
+              semantics: semantics,
+              fontSize: fontSize,
+              keyHeight: keyHeight,
+              leadingPadding: 0,
+              variableSemantics: false,
+              focusOrder: orders == null ? null : (index) => orders[index],
+            );
+          }
           Widget keyAt(int index) {
             final key = _Keys.button(
               context,
@@ -1122,9 +1208,9 @@ class _LandscapeButtons extends StatelessWidget {
               fontSize: fontSize,
               onSubmit: onSubmit,
             );
-            if (nextOrder == null) return key;
+            if (orders == null) return key;
             return FocusTraversalOrder(
-              order: NumericFocusOrder(nextOrder().toDouble()),
+              order: NumericFocusOrder(orders[index]),
               child: key,
             );
           }
@@ -1168,7 +1254,7 @@ class _LandscapeButtons extends StatelessWidget {
 
         final variablesGroup = semanticGroup(
           semantics.variablesGroupLabel,
-          _Variables(
+          _ScrollableKeys(
             controller: controller,
             configs: symbolKeys,
             style: style,
@@ -1186,15 +1272,22 @@ class _LandscapeButtons extends StatelessWidget {
         var numberKeyOrder = 0;
         var functionKeyOrder = 200;
 
-        // Landscape shows the top symbol row plus up to three configured
-        // function rows on the left, and up to three configured number rows
-        // plus any remaining zero / parentheses / navigation keys on the right.
-        final functionRows = _landscapeFunctionRows(symbolPageKeys);
+        // Landscape shows the top symbol row plus the configured function
+        // rows on the left, and up to three configured number rows plus any
+        // remaining zero / parentheses / navigation keys on the right.
+        final functionRows = _landscapeFunctionRows(
+          symbolPageKeys,
+          landscapeFunctionRowCount,
+        );
         final numberRows = _landscapeNumberRows(
           numberPageKeys,
           symbolPageKeys,
           symbolKeys,
+          landscapeFunctionRowCount,
         );
+        final rowCount = math.max(functionRows.length + 1, numberRows.length);
+        final columnHeight =
+            keyHeight * rowCount + style.rowSpacing * (rowCount - 1);
 
         final functionsGroup = semanticGroup(
           semantics.functionsGroupLabel,

@@ -28,6 +28,7 @@ class MathField extends StatefulWidget {
     required this.symbolKeys,
     required this.numberPageKeys,
     required this.symbolPageKeys,
+    this.landscapeFunctionRowCount = 3,
     this.decoration = const InputDecoration(),
     this.onChanged,
     this.onSubmitted,
@@ -70,6 +71,10 @@ class MathField extends StatefulWidget {
 
   /// Rows of keys shown on the symbols page, below the alphabet row.
   final List<List<KeyboardButtonConfig>> symbolPageKeys;
+
+  /// Number of leading [symbolPageKeys] rows shown in the landscape function
+  /// column. Defaults to three for compatibility with the standard layout.
+  final int landscapeFunctionRowCount;
 
   /// The decoration to show around the math field.
   final InputDecoration decoration;
@@ -528,6 +533,7 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
             symbolKeys: widget.symbolKeys,
             numberPageKeys: widget.numberPageKeys,
             symbolPageKeys: widget.symbolPageKeys,
+            landscapeFunctionRowCount: widget.landscapeFunctionRowCount,
             onSubmit: _submit,
             // Note that we need to pass the insets state, style, and semantics
             // like this because the overlay context does not have the ancestor

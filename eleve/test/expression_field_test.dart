@@ -186,6 +186,40 @@ void main() {
       ]);
     });
 
+    test('symbol page groups functions, delimiters, and controls', () {
+      expect(expressionSymbolPageKeys, hasLength(5));
+      expect(expressionSymbolPageKeys.map((row) => row.length), [
+        6,
+        2,
+        6,
+        3,
+        4,
+      ]);
+
+      List<String> values(int row) => expressionSymbolPageKeys[row]
+          .whereType<BasicKeyboardButtonConfig>()
+          .map((config) => config.value)
+          .toList();
+
+      expect(values(0), [
+        r'\cos(',
+        r'\sin(',
+        r'\tan(',
+        r'\cos^{-1}(',
+        r'\sin^{-1}(',
+        r'\tan^{-1}(',
+      ]);
+      expect(values(1), [r'\sqrt', r'\log_']);
+      expect(values(2), ['(', ')', r'\{', r'\}', '[', ']']);
+      expect(values(3), ['!', ';', '{e}']);
+
+      final controls = expressionSymbolPageKeys[4];
+      expect(controls[0], isA<PageButtonConfig>());
+      expect(controls[1], isA<PreviousButtonConfig>());
+      expect(controls[2], isA<NextButtonConfig>());
+      expect(controls[3], isA<DeleteButtonConfig>());
+    });
+
     testWidgets('symbols page keeps functions and parentheses reachable', (
       tester,
     ) async {
@@ -226,6 +260,60 @@ void main() {
       ]) {
         expect(key(label), findsOneWidget, reason: label);
       }
+
+      final trigRow = find.ancestor(
+        of: key('cosine'),
+        matching: find.byType(ListView),
+      );
+      expect(trigRow, findsOneWidget);
+      expect(tester.widget<ListView>(trigRow).scrollDirection, Axis.horizontal);
+
+      final delimiterRow = find.ancestor(
+        of: key('open parenthesis'),
+        matching: find.byType(ListView),
+      );
+      expect(delimiterRow, findsNothing);
+    });
+
+    testWidgets('expression keyboard supports two function rows in landscape', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final mathController = MathFieldEditingController();
+      addTearDown(mathController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MathKeyboard(
+              controller: mathController,
+              variables: const ['x'],
+              symbolKeys: expressionSymbolKeys,
+              numberPageKeys: expressionNumberPageKeys,
+              symbolPageKeys: expressionSymbolPageKeys,
+              landscapeFunctionRowCount: 2,
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final openParenthesis = find.byWidgetPredicate(
+        (widget) =>
+            widget is KeyboardButton &&
+            widget.semanticsLabel == 'open parenthesis',
+      );
+      expect(openParenthesis, findsOneWidget);
+      final keyboardRect = tester.getRect(find.byType(MathKeyboard));
+      expect(
+        tester.getTopLeft(openParenthesis).dx,
+        greaterThan(keyboardRect.center.dx),
+      );
+      expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
     });
 
     testWidgets('alphabet omits e without changing physical input', (

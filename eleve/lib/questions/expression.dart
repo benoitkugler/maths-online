@@ -137,14 +137,36 @@ final expressionNumberPageKeys = <List<KeyboardButtonConfig>>[
 final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
   [
     const BasicKeyboardButtonConfig(
+      label: r'\cos',
+      value: r'\cos(',
+      asTex: true,
+      keyboardCharacters: ['c'],
+    ),
+    const BasicKeyboardButtonConfig(
       label: r'\sin',
       value: r'\sin(',
       asTex: true,
       keyboardCharacters: ['s'],
     ),
     const BasicKeyboardButtonConfig(
+      label: r'\tan',
+      value: r'\tan(',
+      asTex: true,
+      keyboardCharacters: ['t'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\cos^{-1}',
+      value: r'\cos^{-1}(',
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
       label: r'\sin^{-1}',
       value: r'\sin^{-1}(',
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\tan^{-1}',
+      value: r'\tan^{-1}(',
       asTex: true,
     ),
   ],
@@ -156,38 +178,13 @@ final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
       asTex: true,
     ),
     const BasicKeyboardButtonConfig(
-      label: r'\cos',
-      value: r'\cos(',
-      asTex: true,
-      keyboardCharacters: ['c'],
-    ),
-    const BasicKeyboardButtonConfig(
-      label: r'\cos^{-1}',
-      value: r'\cos^{-1}(',
-      asTex: true,
-    ),
-  ],
-  [
-    const BasicKeyboardButtonConfig(
       label: r'\log_{\Box}(\Box)',
       value: r'\log_',
       asTex: true,
       args: [.braces, .parentheses],
     ),
-    const BasicKeyboardButtonConfig(
-      label: r'\tan',
-      value: r'\tan(',
-      asTex: true,
-      keyboardCharacters: ['t'],
-    ),
-    const BasicKeyboardButtonConfig(
-      label: r'\tan^{-1}',
-      value: r'\tan^{-1}(',
-      asTex: true,
-    ),
   ],
   [
-    const PageButtonConfig(flex: 3),
     const BasicKeyboardButtonConfig(
       label: '(',
       value: '(',
@@ -198,9 +195,26 @@ final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
       value: ')',
       keyboardCharacters: [')'],
     ),
-    PreviousButtonConfig(),
-    NextButtonConfig(),
-    DeleteButtonConfig(),
+    const BasicKeyboardButtonConfig(
+      label: '{',
+      value: r'\{',
+      keyboardCharacters: ['{'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: '}',
+      value: r'\}',
+      keyboardCharacters: ['}'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: '[',
+      value: '[',
+      keyboardCharacters: ['['],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ']',
+      value: ']',
+      keyboardCharacters: [']'],
+    ),
   ],
   [
     const BasicKeyboardButtonConfig(
@@ -213,31 +227,13 @@ final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
       value: ';',
       keyboardCharacters: [';'],
     ),
-    const BasicKeyboardButtonConfig(
-      label: r'\{',
-      value: r'\{',
-      keyboardCharacters: ['{'],
-      asTex: true,
-    ),
-    const BasicKeyboardButtonConfig(
-      label: r'\}',
-      value: r'\}',
-      keyboardCharacters: ['}'],
-      asTex: true,
-    ),
+    const BasicKeyboardButtonConfig(label: 'e', value: '{e}'),
   ],
   [
-    const BasicKeyboardButtonConfig(
-      label: '[',
-      value: '[',
-      keyboardCharacters: ['['],
-    ),
-    const BasicKeyboardButtonConfig(
-      label: ']',
-      value: ']',
-      keyboardCharacters: [']'],
-    ),
-    const BasicKeyboardButtonConfig(label: 'e', value: '{e}'),
+    const PageButtonConfig(flex: 3),
+    PreviousButtonConfig(),
+    NextButtonConfig(),
+    DeleteButtonConfig(),
   ],
 ];
 
