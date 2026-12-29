@@ -714,11 +714,7 @@ class _Parser {
         continue;
       }
       if (_startsMultiplicand(left)) {
-        left = Expr(
-          const OperatorAtom(.mult),
-          left: left,
-          right: _unary(),
-        );
+        left = Expr(const OperatorAtom(.mult), left: left, right: _unary());
         continue;
       }
       break;
@@ -762,11 +758,7 @@ class _Parser {
     final base = _postfix();
     if (_peek.kind == _TokenKind.op && _peek.text == '^') {
       _next();
-      return Expr(
-        const OperatorAtom(.pow),
-        left: base,
-        right: _unary(),
-      );
+      return Expr(const OperatorAtom(.pow), left: base, right: _unary());
     }
     return base;
   }
@@ -839,11 +831,12 @@ class _Parser {
       );
     }
     var atom = VariableAtom(name);
-    if (_peek.kind == _TokenKind.under) {
+    if (_peek.kind == .under) {
       _next();
       final buffer = StringBuffer();
-      while (_peek.kind == _TokenKind.number ||
-          (_peek.kind == _TokenKind.name && _isAsciiAlnum(_peek.text))) {
+      while (_peek.kind == .number ||
+          (_peek.kind == .name &&
+              (_isAsciiAlnum(_peek.text) || _Lexer._isLetter(_peek.text)))) {
         buffer.write(_next().text);
       }
       if (buffer.isEmpty) {

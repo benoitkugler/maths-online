@@ -202,6 +202,21 @@ void main() {
       }
     });
 
+    test('free subscripts round-trip through TeXNode', () {
+      final cases = <String, String>{
+        'u_n': 'u_n ',
+        'u_i': 'u_i ',
+        'u_1': 'u_1 ',
+        'u_n1 + 2': 'u_n1  + 2',
+        'x_k': 'x_k ',
+        'u_α': 'u_α ',
+      };
+      for (final MapEntry(key: input, value: expected) in cases.entries) {
+        expect(teXNodeToCompound(toTeX(input)).serialize(), expected,
+            reason: input);
+      }
+    });
+
     test('compounds round-trip through TeXNode', () {
       final cases = ['{ 1 ; x^2 }', '( 1 ; 2 ; 3 )', ']2;4[', '[ -inf ; 3 ['];
       for (final input in cases) {

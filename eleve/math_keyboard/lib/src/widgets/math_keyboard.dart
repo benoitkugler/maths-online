@@ -14,21 +14,6 @@ import 'package:math_keyboard/src/widgets/math_field.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard_theme.dart';
 import 'package:math_keyboard/src/widgets/view_insets.dart';
 
-/// Enumeration for the types of keyboard that a math keyboard can adopt.
-///
-/// This way we allow different button configurations. The user may only need to
-/// input a number.
-enum MathKeyboardType {
-  /// Keyboard for entering complete math expressions.
-  ///
-  /// This shows numbers + operators and a toggle button to switch to another
-  /// page with extended functions.
-  expression,
-
-  /// Keyboard for number input only.
-  numberOnly,
-}
-
 /// Widget displaying the math keyboard.
 ///
 /// Typically driven by a [MathField], which wires the focus integration
@@ -44,8 +29,10 @@ class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     Key? key,
     required this.controller,
-    this.type = .expression,
     this.variables = const [],
+    required this.symbolKeys,
+    required this.numberPageKeys,
+    required this.symbolPageKeys,
     this.onSubmit,
     this.insetsState,
     this.slideAnimation,
@@ -81,11 +68,18 @@ class MathKeyboard extends StatelessWidget {
   /// If `null`, the keyboard is always fully slided out.
   final Animation<double>? slideAnimation;
 
-  /// The Variables a user can use.
+  /// Variables shown in the alphabet row at the top of the symbols page.
   final List<String> variables;
 
-  /// The Type of the Keyboard.
-  final MathKeyboardType type;
+  /// Typeset symbol/function keys shown in the horizontally scrollable top row
+  /// of the numbers page (and in the landscape layout).
+  final List<BasicKeyboardButtonConfig> symbolKeys;
+
+  /// Rows of keys shown on the numbers page, below [symbolKeys].
+  final List<List<KeyboardButtonConfig>> numberPageKeys;
+
+  /// Rows of keys shown on the symbols page, below the [variables] row.
+  final List<List<KeyboardButtonConfig>> symbolPageKeys;
 
   /// The visual styling of the keyboard.
   ///
@@ -143,6 +137,38 @@ class MathKeyboard extends StatelessWidget {
   /// the current locale if there is none.
   final DecimalSeparator? decimalSeparator;
 
+  /// Whether every visible basic key declares a distinct inserted expression
+  /// within the page or landscape layout currently being displayed.
+  bool _identitiesAreUnique({required bool isLandscape}) {
+    bool areUnique(Iterable<KeyboardButtonConfig> configs) {
+      final seen = <String>{};
+      for (final config in configs) {
+        if (config is! BasicKeyboardButtonConfig) continue;
+        if (!seen.add(config.identity)) return false;
+      }
+      return true;
+    }
+
+    Iterable<KeyboardButtonConfig> flatten(
+      Iterable<List<KeyboardButtonConfig>> rows,
+    ) => rows.expand((row) => row);
+
+    if (isLandscape) {
+      return areUnique([
+        ...symbolKeys,
+        ...flatten(_landscapeFunctionRows(symbolPageKeys)),
+        ...flatten(
+          _landscapeNumberRows(numberPageKeys, symbolPageKeys, symbolKeys),
+        ),
+      ]);
+    }
+
+    if (controller.secondPage) {
+      return areUnique(flatten(symbolPageKeys));
+    }
+    return areUnique([...symbolKeys, ...flatten(numberPageKeys)]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final style = this.style ?? MathKeyboardTheme.styleOf(context);
@@ -161,12 +187,15 @@ class MathKeyboard extends StatelessWidget {
     // which case keys grow up to keyHeight * maxTextScaleFactor. The FittedBox
     // on each label stays as a safety net against overflow.
     final keyHeight = style.keyHeight * textScale;
-    // In landscape the expression keyboard shows the functions and numbers side
-    // by side with a full-height submit key, instead of paging. The number-only
-    // keyboard keeps its compact paged layout.
+    // In landscape the functions and numbers are shown side by side with a
+    // full-height submit key, instead of paging.
     final isLandscape =
-        type != .numberOnly &&
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    assert(
+      _identitiesAreUnique(isLandscape: isLandscape),
+      'Duplicate visible keys in the same MathKeyboard layout: each inserted '
+      'expression must be declared by exactly one key.',
+    );
 
     final curvedSlideAnimation = CurvedAnimation(
       parent: slideAnimation ?? AlwaysStoppedAnimation(1),
@@ -359,31 +388,12 @@ class MathKeyboard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (type != .numberOnly) ...[
-                Semantics(
-                  role: SemanticsRole.region,
-                  container: true,
-                  explicitChildNodes: true,
-                  label: semantics.variablesGroupLabel,
-                  child: _Variables(
-                    controller: controller,
-                    variables: variables,
-                    style: style,
-                    semantics: semantics,
-                    fontSize: fontSize,
-                    keyHeight: keyHeight,
-                  ),
-                ),
-                SizedBox(height: style.rowSpacing),
-              ],
               _Buttons(
                 controller: controller,
-                page1: type == .numberOnly
-                    ? numberKeyboard
-                    : standardKeyboard,
-                page2: type == .numberOnly
-                    ? null
-                    : functionKeyboard,
+                variables: variables,
+                symbolKeys: symbolKeys,
+                page1: numberPageKeys,
+                page2: symbolPageKeys,
                 onSubmit: onSubmit,
                 style: style,
                 semantics: semantics,
@@ -417,6 +427,9 @@ class MathKeyboard extends StatelessWidget {
           child: _LandscapeButtons(
             controller: controller,
             variables: variables,
+            symbolKeys: symbolKeys,
+            numberPageKeys: numberPageKeys,
+            symbolPageKeys: symbolPageKeys,
             onSubmit: onSubmit,
             style: style,
             semantics: semantics,
@@ -512,13 +525,111 @@ class _KeyboardBodyState extends State<_KeyboardBody> {
   }
 }
 
-/// Widget showing the variables a user can use.
+/// Builds plain variable key configs from a list of variable names.
+List<BasicKeyboardButtonConfig> _variableConfigs(List<String> variables) => [
+  for (final variable in variables)
+    BasicKeyboardButtonConfig(
+      label: variable,
+      value: '{$variable}',
+      asTex: true,
+    ),
+];
+
+/// The function rows shown beside the numbers in landscape.
+List<List<KeyboardButtonConfig>> _landscapeFunctionRows(
+  List<List<KeyboardButtonConfig>> symbolPageKeys,
+) => symbolPageKeys.take(3).toList();
+
+/// Builds the numbers column for landscape from consumer-owned rows.
+///
+/// The first three number rows are already visible. The fourth row is assembled
+/// from zero, parentheses, and cursor navigation in the remaining consumer
+/// rows, rather than relying on their positions in a particular built-in
+/// layout. Keys already visible in either column are not added again.
+List<List<KeyboardButtonConfig>> _landscapeNumberRows(
+  List<List<KeyboardButtonConfig>> numberPageKeys,
+  List<List<KeyboardButtonConfig>> symbolPageKeys,
+  List<BasicKeyboardButtonConfig> symbolKeys,
+) {
+  final rows = numberPageKeys.take(3).toList();
+  final visibleRows = [...numberPageKeys.take(3), ...symbolPageKeys.take(3)];
+  final remainingRows = [...numberPageKeys.skip(3), ...symbolPageKeys.skip(3)];
+  final visibleBasicIdentities = <String>{
+    ...symbolKeys.map((config) => config.identity),
+    ...visibleRows
+        .expand((row) => row)
+        .whereType<BasicKeyboardButtonConfig>()
+        .map((config) => config.identity),
+  };
+  var hasPrevious = visibleRows
+      .expand((row) => row)
+      .any((config) => config is PreviousButtonConfig);
+  var hasNext = visibleRows
+      .expand((row) => row)
+      .any((config) => config is NextButtonConfig);
+
+  BasicKeyboardButtonConfig? takeBasic(String value) {
+    for (final row in remainingRows) {
+      for (final config in row) {
+        if (config is BasicKeyboardButtonConfig &&
+            config.value == value &&
+            visibleBasicIdentities.add(config.identity)) {
+          return config;
+        }
+      }
+    }
+    return null;
+  }
+
+  PreviousButtonConfig? takePrevious() {
+    if (hasPrevious) return null;
+    for (final row in remainingRows) {
+      for (final config in row) {
+        if (config is PreviousButtonConfig) {
+          hasPrevious = true;
+          return config;
+        }
+      }
+    }
+    return null;
+  }
+
+  NextButtonConfig? takeNext() {
+    if (hasNext) return null;
+    for (final row in remainingRows) {
+      for (final config in row) {
+        if (config is NextButtonConfig) {
+          hasNext = true;
+          return config;
+        }
+      }
+    }
+    return null;
+  }
+
+  final zero = takeBasic('0');
+  final openParenthesis = takeBasic('(');
+  final closeParenthesis = takeBasic(')');
+  final previous = takePrevious();
+  final next = takeNext();
+  final extraRow = <KeyboardButtonConfig>[
+    ?zero,
+    ?openParenthesis,
+    ?closeParenthesis,
+    ?previous,
+    ?next,
+  ];
+  if (extraRow.isEmpty) return rows;
+  return [...rows, extraRow];
+}
+
+/// Widget showing the horizontally scrollable top row of symbol/variable keys.
 class _Variables extends StatelessWidget {
   /// Constructs a [_Variables] Widget.
   const _Variables({
     Key? key,
     required this.controller,
-    required this.variables,
+    required this.configs,
     required this.style,
     required this.semantics,
     required this.fontSize,
@@ -530,8 +641,8 @@ class _Variables extends StatelessWidget {
   /// to.
   final MathFieldEditingController controller;
 
-  /// The variables to show.
-  final List<String> variables;
+  /// The keys to show in this row.
+  final List<BasicKeyboardButtonConfig> configs;
 
   /// The resolved keyboard style.
   final MathKeyboardStyle style;
@@ -559,7 +670,7 @@ class _Variables extends StatelessWidget {
           // keys are sized to five-and-a-half slots so the sixth bleeds off the
           // right edge — an affordance telling the user the row scrolls. (This
           // generalizes the design's phone-specific 55px to any keyboard width.)
-          final slots = variables.length <= 5 ? 5.0 : 5.5;
+          final slots = configs.length <= 5 ? 5.0 : 5.5;
           final keyWidth =
               ((constraints.maxWidth -
                           leftPadding -
@@ -570,27 +681,32 @@ class _Variables extends StatelessWidget {
             animation: controller,
             builder: (context, child) {
               return ListView.separated(
-                itemCount: variables.length,
+                itemCount: configs.length,
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.only(left: leftPadding),
                 separatorBuilder: (context, index) =>
                     SizedBox(width: style.rowSpacing),
                 itemBuilder: (context, index) {
+                  final config = configs[index];
                   return SizedBox(
                     width: keyWidth,
                     child: Builder(
-                      builder: (itemContext) => KeyboardButton(
-                        keyStyle: style.neutralKey,
-                        borderRadius: style.keyBorderRadius,
-                        padding: style.keyPadding,
-                        focusColor: style.focusBorderColor,
-                        focusWidth: style.focusBorderWidth,
-                        semanticsLabel: semantics.variableLabel(
-                          variables[index],
-                        ),
+                      builder: (itemContext) => _Keys.basicButton(
+                        context,
+                        config,
+                        controller: controller,
+                        style: style,
+                        semantics: semantics,
+                        fontSize: fontSize,
+                        semanticsLabelOverride:
+                            _isPlainVariable(config) && config.value.length == 3
+                            ? semantics.variableLabel(
+                                config.value.substring(1, 2),
+                              )
+                            : null,
                         onFocusChange: (focused) {
                           if (!focused) return;
-                          // Keep the focused variable visible under keyboard and
+                          // Keep the focused key visible under keyboard and
                           // switch-access navigation.
                           Scrollable.ensureVisible(
                             itemContext,
@@ -598,27 +714,6 @@ class _Variables extends StatelessWidget {
                             duration: const Duration(milliseconds: 100),
                           );
                         },
-                        onTap: () =>
-                            controller.addLeaf('{${variables[index]}}'),
-                        largeContentThreshold:
-                            style.largeContentViewerThreshold,
-                        largeContent: style.largeContentViewerEnabled
-                            ? Math.tex(
-                                variables[index],
-                                options: MathOptions(
-                                  fontSize:
-                                      fontSize * style.largeContentLabelScale,
-                                  color: style.foregroundColor,
-                                ),
-                              )
-                            : null,
-                        child: Math.tex(
-                          variables[index],
-                          options: MathOptions(
-                            fontSize: fontSize,
-                            color: style.foregroundColor,
-                          ),
-                        ),
                       ),
                     ),
                   );
@@ -632,12 +727,21 @@ class _Variables extends StatelessWidget {
   }
 }
 
+/// Whether [config] inserts a simple `{letter}` variable leaf.
+bool _isPlainVariable(BasicKeyboardButtonConfig config) =>
+    config.args == null &&
+    config.value.startsWith('{') &&
+    config.value.endsWith('}') &&
+    config.value.length == 3;
+
 /// Widget displaying the buttons.
 class _Buttons extends StatelessWidget {
   /// Constructs a [_Buttons] Widget.
   const _Buttons({
     Key? key,
     required this.controller,
+    required this.variables,
+    required this.symbolKeys,
     required this.style,
     required this.semantics,
     required this.fontSize,
@@ -646,6 +750,12 @@ class _Buttons extends StatelessWidget {
     this.page2,
     this.onSubmit,
   }) : super(key: key);
+
+  /// Variables available on the symbols page.
+  final List<String> variables;
+
+  /// Configs for the top row of the numbers page.
+  final List<BasicKeyboardButtonConfig> symbolKeys;
 
   /// The editing controller for the math field that the variables are connected
   /// to.
@@ -679,12 +789,11 @@ class _Buttons extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
-        // `togglePage()` is public and flips `secondPage` for any keyboard
-        // type, but a number-only keyboard has no second page. Treat a stray
-        // toggle as staying on page 1 so the layout and its region label never
-        // disagree (and never force-unwrap a null `page2`).
+        // A missing second page keeps the keyboard on page 1, so the layout
+        // and its region label never disagree (and never force-unwrap a null
+        // `page2`).
         final showSecondPage = controller.secondPage && page2 != null;
-        final layout = (showSecondPage ? page2! : page1) ?? numberKeyboard;
+        final layout = showSecondPage ? page2! : page1!;
         // The visible page is a landmark region, named for whichever page
         // (numbers or functions) is currently showing, so a screen reader can
         // jump to it.
@@ -698,6 +807,27 @@ class _Buttons extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if ((showSecondPage
+                  ? variables.isNotEmpty
+                  : symbolKeys.isNotEmpty)) ...[
+                Semantics(
+                  role: SemanticsRole.region,
+                  container: true,
+                  explicitChildNodes: true,
+                  label: semantics.variablesGroupLabel,
+                  child: _Variables(
+                    controller: controller,
+                    configs: showSecondPage
+                        ? _variableConfigs(variables)
+                        : symbolKeys,
+                    style: style,
+                    semantics: semantics,
+                    fontSize: fontSize,
+                    keyHeight: keyHeight,
+                  ),
+                ),
+                SizedBox(height: style.rowSpacing),
+              ],
               for (var rowIndex = 0; rowIndex < layout.length; rowIndex++) ...[
                 if (rowIndex > 0) SizedBox(height: style.rowSpacing),
                 SizedBox(
@@ -752,6 +882,111 @@ abstract final class _Keys {
       label.codeUnitAt(0) >= 0x30 &&
       label.codeUnitAt(0) <= 0x39;
 
+  /// Visual tier of a [BasicKeyboardButtonConfig].
+  ///
+  /// Digits and typeset functions share the secondary surface; operators,
+  /// the decimal separator, and parentheses use the neutral surface.
+  static MathKeyboardKeyTier tierFor(BasicKeyboardButtonConfig config) =>
+      config.asTex || _isDigit(config.label) ? .function : .neutral;
+
+  /// Builds the label widget (icon, typeset, or text) at the given [size].
+  static Widget label(
+    BuildContext context,
+    String label, {
+    required bool asTex,
+    required double fontSize,
+    required MathKeyboardStyle style,
+  }) {
+    if (asTex) {
+      return Math.tex(
+        label,
+        options: MathOptions(fontSize: fontSize, color: style.foregroundColor),
+      );
+    }
+    final symbol = label == '.'
+        ? MathKeyboardTheme.decimalSeparatorOf(context).symbol
+        : label;
+    return Text(
+      symbol,
+      // The size is already resolved; don't let the ambient text scale grow it
+      // again (the large-content-viewer provides the magnification instead).
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        fontSize: fontSize,
+        color: style.foregroundColor,
+        fontFamily: style.fontFamily,
+      ),
+    );
+  }
+
+  /// Resolves the spoken label for a [BasicKeyboardButtonConfig].
+  static String semanticsLabelFor(
+    BuildContext context,
+    BasicKeyboardButtonConfig config, {
+    required MathKeyboardSemantics semantics,
+  }) {
+    if (config.asTex) return semantics.functionLabel(config.label);
+    if (config.label == '.') {
+      return MathKeyboardTheme.decimalSeparatorOf(context).symbol;
+    }
+    return semantics.tokenLabel(config.value);
+  }
+
+  /// Builds the [KeyboardButton] for a [BasicKeyboardButtonConfig] without
+  /// forcing it to expand, so it can also be used in fixed-width scrollable rows.
+  static KeyboardButton basicButton(
+    BuildContext context,
+    BasicKeyboardButtonConfig config, {
+    required MathFieldEditingController controller,
+    required MathKeyboardStyle style,
+    required MathKeyboardSemantics semantics,
+    required double fontSize,
+    String? semanticsLabelOverride,
+    ValueChanged<bool>? onFocusChange,
+    bool enableLargeContentViewer = true,
+  }) {
+    return KeyboardButton(
+      onTap: config.args != null
+          ? () => controller.addFunction(
+              config.value,
+              config.args!,
+              baseTeX: config.baseTeX,
+            )
+          : () {
+              if (config.baseTeX != null) {
+                controller.addLeaf(config.baseTeX!);
+              }
+              controller.addLeaf(config.value);
+            },
+      onFocusChange: onFocusChange,
+      keyStyle: style.keyStyle(tierFor(config)),
+      borderRadius: style.keyBorderRadius,
+      padding: style.keyPadding,
+      focusColor: style.focusBorderColor,
+      focusWidth: style.focusBorderWidth,
+      semanticsLabel:
+          semanticsLabelOverride ??
+          semanticsLabelFor(context, config, semantics: semantics),
+      largeContent: enableLargeContentViewer && style.largeContentViewerEnabled
+          ? label(
+              context,
+              config.label,
+              asTex: config.asTex,
+              fontSize: fontSize * style.largeContentLabelScale,
+              style: style,
+            )
+          : null,
+      largeContentThreshold: style.largeContentViewerThreshold,
+      child: label(
+        context,
+        config.label,
+        asTex: config.asTex,
+        fontSize: fontSize,
+        style: style,
+      ),
+    );
+  }
+
   /// Builds the keyboard button for [config].
   static Widget button(
     BuildContext context,
@@ -763,22 +998,16 @@ abstract final class _Keys {
     VoidCallback? onSubmit,
   }) {
     return switch (config) {
-      final BasicKeyboardButtonConfig config => _BasicButton(
-        flex: config.flex,
-        label: config.label,
-        value: config.value,
-        onTap: config.args != null
-            ? () => controller.addFunction(config.value, config.args!)
-            : () => controller.addLeaf(config.value),
-        asTex: config.asTex,
-        // Digits and typeset functions share the secondary surface; operators,
-        // the decimal separator, and parentheses use the neutral surface.
-        tier: config.asTex || _isDigit(config.label)
-            ? MathKeyboardKeyTier.function
-            : MathKeyboardKeyTier.neutral,
-        style: style,
-        semantics: semantics,
-        fontSize: fontSize,
+      final BasicKeyboardButtonConfig config => Expanded(
+        flex: config.flex ?? 2,
+        child: basicButton(
+          context,
+          config,
+          controller: controller,
+          style: style,
+          semantics: semantics,
+          fontSize: fontSize,
+        ),
       ),
       final DeleteButtonConfig config => _NavigationButton(
         flex: config.flex,
@@ -802,7 +1031,6 @@ abstract final class _Keys {
             : semantics.showFunctionsKeyboardLabel,
         tier: .utility,
         style: style,
-        semantics: semantics,
         fontSize: fontSize,
       ),
       final PreviousButtonConfig config => _NavigationButton(
@@ -831,7 +1059,6 @@ abstract final class _Keys {
         semanticsLabel: semantics.submitLabel,
         tier: .primary,
         style: style,
-        semantics: semantics,
         fontSize: fontSize,
         onTap: onSubmit,
       ),
@@ -847,6 +1074,9 @@ class _LandscapeButtons extends StatelessWidget {
     Key? key,
     required this.controller,
     required this.variables,
+    required this.symbolKeys,
+    required this.numberPageKeys,
+    required this.symbolPageKeys,
     required this.onSubmit,
     required this.style,
     required this.semantics,
@@ -856,6 +1086,9 @@ class _LandscapeButtons extends StatelessWidget {
 
   final MathFieldEditingController controller;
   final List<String> variables;
+  final List<BasicKeyboardButtonConfig> symbolKeys;
+  final List<List<KeyboardButtonConfig>> numberPageKeys;
+  final List<List<KeyboardButtonConfig>> symbolPageKeys;
   final VoidCallback? onSubmit;
   final MathKeyboardStyle style;
   final MathKeyboardSemantics semantics;
@@ -937,7 +1170,7 @@ class _LandscapeButtons extends StatelessWidget {
           semantics.variablesGroupLabel,
           _Variables(
             controller: controller,
-            variables: variables,
+            configs: symbolKeys,
             style: style,
             semantics: semantics,
             fontSize: fontSize,
@@ -953,10 +1186,20 @@ class _LandscapeButtons extends StatelessWidget {
         var numberKeyOrder = 0;
         var functionKeyOrder = 200;
 
+        // Landscape shows the top symbol row plus up to three configured
+        // function rows on the left, and up to three configured number rows
+        // plus any remaining zero / parentheses / navigation keys on the right.
+        final functionRows = _landscapeFunctionRows(symbolPageKeys);
+        final numberRows = _landscapeNumberRows(
+          numberPageKeys,
+          symbolPageKeys,
+          symbolKeys,
+        );
+
         final functionsGroup = semanticGroup(
           semantics.functionsGroupLabel,
           column([
-            for (final functionRow in landscapeFunctionKeyboard)
+            for (final functionRow in functionRows)
               row(functionRow, nextOrder: () => functionKeyOrder++),
           ]),
         );
@@ -964,7 +1207,7 @@ class _LandscapeButtons extends StatelessWidget {
         final numbersGroup = semanticGroup(
           semantics.numbersGroupLabel,
           column([
-            for (final numberRow in landscapeNumberKeyboard)
+            for (final numberRow in numberRows)
               row(numberRow, nextOrder: () => numberKeyOrder++),
           ]),
         );
@@ -1029,13 +1272,10 @@ class _BasicButton extends StatelessWidget {
     required this.flex,
     required this.tier,
     required this.style,
-    required this.semantics,
     required this.fontSize,
     this.label,
-    this.value,
     this.icon,
     this.onTap,
-    this.asTex = false,
     this.semanticsLabel,
     this.enableLargeContentViewer = true,
   }) : assert(label != null || icon != null),
@@ -1057,19 +1297,11 @@ class _BasicButton extends StatelessWidget {
   /// The resolved keyboard style.
   final MathKeyboardStyle style;
 
-  /// The resolved keyboard semantics strings.
-  final MathKeyboardSemantics semantics;
-
   /// The scaled font size of the label.
   final double fontSize;
 
   /// The label for this button.
   final String? label;
-
-  /// The TeX token this button inserts, used to resolve the spoken semantics
-  /// label of plain-text keys (e.g. `\cdot` → "times") instead of announcing
-  /// the raw glyph.
-  final String? value;
 
   /// Icon for this button.
   final IconData? icon;
@@ -1077,28 +1309,16 @@ class _BasicButton extends StatelessWidget {
   /// Function to be called on tap.
   final VoidCallback? onTap;
 
-  /// Show label as tex.
-  final bool asTex;
-
   /// The semantics label describing this button.
   final String? semanticsLabel;
 
-  /// Builds the label widget (icon, typeset, or text) at the given [size].
+  /// Builds the label widget (icon or text) at the given [size].
   Widget _label(BuildContext context, double size) {
     if (label == null) {
       return Icon(icon, color: style.foregroundColor, size: size);
     }
-    if (asTex) {
-      return Math.tex(
-        label!,
-        options: MathOptions(fontSize: size, color: style.foregroundColor),
-      );
-    }
-    final symbol = label == '.'
-        ? MathKeyboardTheme.decimalSeparatorOf(context).symbol
-        : label!;
     return Text(
-      symbol,
+      label!,
       // The size is already resolved; don't let the ambient text scale grow it
       // again (the large-content-viewer provides the magnification instead).
       textScaler: TextScaler.noScaling,
@@ -1112,24 +1332,6 @@ class _BasicButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? resolvedSemanticsLabel;
-    if (semanticsLabel != null) {
-      resolvedSemanticsLabel = semanticsLabel;
-    } else if (asTex) {
-      resolvedSemanticsLabel = semantics.functionLabel(label!);
-    } else if (label == '.') {
-      // The separator glyph itself, not a word: a label that is punctuation on
-      // its own is announced by the screen reader in the user's own language
-      // ("Komma" for a German VoiceOver), which a hard-coded English default
-      // could not do.
-      resolvedSemanticsLabel = MathKeyboardTheme.decimalSeparatorOf(context)
-          .symbol;
-    } else {
-      // Speak the inserted token (e.g. "times" for ×, "minus" for −) rather
-      // than the raw glyph, so the announcement is reliable and localizable.
-      resolvedSemanticsLabel = semantics.tokenLabel(value ?? label!);
-    }
-
     return Expanded(
       flex: flex ?? 2,
       child: KeyboardButton(
@@ -1139,7 +1341,7 @@ class _BasicButton extends StatelessWidget {
         padding: style.keyPadding,
         focusColor: style.focusBorderColor,
         focusWidth: style.focusBorderWidth,
-        semanticsLabel: resolvedSemanticsLabel,
+        semanticsLabel: semanticsLabel,
         // Icon-only keys (submit, page toggle) do not get a magnified popup;
         // text and typeset keys show an enlarged label on long-press when the
         // viewer is enabled.

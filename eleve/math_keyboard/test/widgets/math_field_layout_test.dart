@@ -2,6 +2,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
+import '../symbol_keys_helper.dart';
 
 /// Verifies that tall expressions such as fractions stay above the field's
 /// bottom border in a dense [InputDecoration].
@@ -18,6 +19,9 @@ void main() {
           body: Center(
             child: MathField(
               controller: controller,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
               decoration: const InputDecoration(
                 isDense: true,
                 contentPadding: EdgeInsets.only(top: 10, bottom: 4),

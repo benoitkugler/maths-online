@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
+import '../symbol_keys_helper.dart';
 
 /// Verifies the keyboard exposes its sections as labelled screen-reader groups.
 void main() {
@@ -22,7 +23,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: MathKeyboard(controller: controller, variables: const ['x']),
+          body: MathKeyboard(
+            controller: controller,
+            variables: const ['x'],
+            symbolKeys: defaultSymbolKeys(const ['x']),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
       ),
     );
@@ -78,7 +85,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: MathKeyboard(controller: controller, variables: const ['x']),
+          body: MathKeyboard(
+            controller: controller,
+            variables: const ['x'],
+            symbolKeys: defaultSymbolKeys(const ['x']),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
+import '../symbol_keys_helper.dart';
 
 /// Tests for the configurable decimal separator: how it is resolved (argument >
 /// [MathKeyboardTheme] > locale), that it reaches the key, the preview and the
@@ -135,7 +136,12 @@ void main() {
       await tester.pumpWidget(
         app(
           locale: const Locale('de', 'DE'),
-          child: MathKeyboard(controller: MathFieldEditingController()),
+          child: MathKeyboard(
+            controller: MathFieldEditingController(),
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
       );
 
@@ -150,7 +156,12 @@ void main() {
           locale: const Locale('de', 'DE'),
           child: MathKeyboardTheme(
             decimalSeparator: DecimalSeparator.comma,
-            child: MathKeyboard(controller: MathFieldEditingController()),
+            child: MathKeyboard(
+            controller: MathFieldEditingController(),
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
           ),
         ),
       );
@@ -163,6 +174,9 @@ void main() {
             decimalSeparator: DecimalSeparator.comma,
             child: MathKeyboard(
               controller: MathFieldEditingController(),
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
               decimalSeparator: DecimalSeparator.dot,
             ),
           ),
@@ -178,7 +192,12 @@ void main() {
         app(
           child: MathKeyboardTheme(
             decimalSeparator: DecimalSeparator.comma,
-            child: MathKeyboard(controller: MathFieldEditingController()),
+            child: MathKeyboard(
+            controller: MathFieldEditingController(),
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
           ),
         ),
       );
@@ -202,6 +221,9 @@ void main() {
         app(
           child: MathField(
             controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
             decimalSeparator: DecimalSeparator.comma,
           ),
         ),
@@ -235,6 +257,9 @@ void main() {
             child: MathField(
               key: ValueKey(separator),
               controller: controller,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
               decimalSeparator: separator,
               onChanged: (value) => changed = value,
             ),
@@ -265,6 +290,9 @@ void main() {
         child: Form(
           child: MathFormField(
             controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
             decimalSeparator: DecimalSeparator.comma,
             autovalidateMode: AutovalidateMode.always,
             validator: (value) {

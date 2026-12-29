@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
+import '../symbol_keys_helper.dart';
 
 /// Verifies the keyboard survives focus loss while a screen reader is active.
 ///
@@ -27,7 +28,13 @@ void main() {
             builder: (context) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(accessibleNavigation: accessibleNavigation),
-              child: MathField(autofocus: true, controller: controller),
+              child: MathField(
+                autofocus: true,
+                controller: controller,
+                symbolKeys: defaultSymbolKeys(),
+                numberPageKeys: defaultNumberPageKeys,
+                symbolPageKeys: defaultSymbolPageKeys,
+              ),
             ),
           ),
         ),
@@ -51,7 +58,14 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: MathField(controller: controller)),
+        home: Scaffold(
+          body: MathField(
+            controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
+        ),
       ),
     );
     await tester.pump();

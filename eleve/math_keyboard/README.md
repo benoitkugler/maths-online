@@ -14,7 +14,7 @@ no plugins, no web views.
 
 * Editing math expressions using a custom on-screen software keyboard
 * Editing via physical keyboard input (with shortcuts for functions and constants)
-* Support for both number and expression mode
+* Configurable number and expression keyboard layouts
 * Advanced operators and trigonometric functions (e.g. `sqrt`, `ln`, `sin`, etc.)
 * Configurable appearance via a `MathKeyboardTheme` / `MathKeyboardStyle` (colors, shape, spacing, fonts)
 * Responsive landscape layout showing the functions and numbers side by side with a dedicated submit key
@@ -43,9 +43,21 @@ somewhere in your app. This works exactly like Flutter `TextField`s do - even wi
 @override
 Widget build(BuildContext context) {
   return MathField(
-    // No parameters are required.
-    keyboardType: MathKeyboardType.expression, // Specify the keyboard type (expression or number only).
-    variables: const ['x', 'y', 'z'], // Specify the variables the user can use (only in expression mode).
+    // symbolKeys defines the always-visible top row of symbol/function keys.
+    symbolKeys: const [
+      BasicKeyboardButtonConfig(label: r'\pi', value: r'{\pi}', asTex: true),
+      BasicKeyboardButtonConfig(label: 'x', value: '{x}', asTex: true),
+    ],
+    // Built-ins are starting points. Filter duplicate identities when composing
+    // layouts: standardKeyboard owns the fraction key and symbolKeys owns π.
+    numberPageKeys: standardKeyboard,
+    symbolPageKeys: functionKeyboard
+        .map((row) => row.where((key) {
+              if (key is! BasicKeyboardButtonConfig) return true;
+              return key.value != r'\frac' && key.value != r'{\pi}';
+            }).toList())
+        .toList(),
+    variables: const ['x', 'y', 'z'], // Variables usable by typing, and shown on the symbols page.
     decoration: const InputDecoration(), // Decorate the input field using the familiar InputDecoration.
     onChanged: (String value) {}, // Respond to changes in the input field.
     onSubmitted: (String value) {}, // Respond to the user submitting their input.
@@ -103,6 +115,9 @@ framework. See the latter for advanced documentation.
 @override
 Widget build(BuildContext context) {
   return MathFormField(
+    symbolKeys: const [],
+    numberPageKeys: standardKeyboard,
+    symbolPageKeys: const [],
     // ...
   );
 }
@@ -131,6 +146,9 @@ class FooState extends State<FooStatefulWidget> {
   Widget build(BuildContext context) {
     return MathField(
       controller: _controller,
+      symbolKeys: const [],
+      numberPageKeys: standardKeyboard,
+      symbolPageKeys: const [],
       decoration: InputDecoration(
         suffix: MouseRegion(
           cursor: WidgetStateMouseCursor.clickable,
@@ -168,6 +186,9 @@ class FooState extends State<FooStatefulWidget> {
   Widget build(BuildContext context) {
     return MathField(
       focusNode: _focusNode,
+      symbolKeys: const [],
+      numberPageKeys: standardKeyboard,
+      symbolPageKeys: const [],
     );
   }
 }

@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 import 'package:math_keyboard/src/custom_key_icons/custom_key_icons.dart';
-import 'package:math_keyboard/src/foundation/keyboard_button.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
+import '../symbol_keys_helper.dart';
 
 /// Tests for the extended input surface: the symbolic `!`, `;`, set braces,
 /// interval brackets, `\infty`, `π` and `e` keys, the `updateTree` cursor
@@ -113,7 +113,14 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: MathKeyboard(controller: controller)),
+          home: Scaffold(
+            body: MathKeyboard(
+              controller: controller,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
+            ),
+          ),
         ),
       );
       // Switch to the function page where the extended keys live.
@@ -176,6 +183,9 @@ void main() {
               autofocus: true,
               controller: controller,
               variables: variables,
+              symbolKeys: defaultSymbolKeys(variables),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
             ),
           ),
         ),

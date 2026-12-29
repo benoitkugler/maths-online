@@ -23,8 +23,11 @@ class MathField extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.controller,
-    this.keyboardType = .expression,
     this.variables = const ['x'],
+    this.keyboardVariables,
+    required this.symbolKeys,
+    required this.numberPageKeys,
+    required this.symbolPageKeys,
     this.decoration = const InputDecoration(),
     this.onChanged,
     this.onSubmitted,
@@ -46,18 +49,27 @@ class MathField extends StatefulWidget {
   /// of disposing it.
   final MathFieldEditingController? controller;
 
-  /// The keyboard type.
-  ///
-  /// This only controls the layout of the keyboard that will pop up to fill in
-  /// the math field.
-  final MathKeyboardType keyboardType;
-
   /// The additional variables a user can use.
-  ///
-  /// Note that these are ignored for [MathKeyboardType.numberOnly].
   ///
   /// Defaults to including "x".
   final List<String> variables;
+
+  /// Variables shown in the keyboard's alphabet row.
+  ///
+  /// If `null`, [variables] is used. This can differ from [variables] when a
+  /// letter should remain available for physical keyboard input without being
+  /// shown in the on-screen alphabet.
+  final List<String>? keyboardVariables;
+
+  /// Configs for the horizontally scrollable top row of the keyboard, shown on
+  /// the numbers page (and in the landscape layout).
+  final List<BasicKeyboardButtonConfig> symbolKeys;
+
+  /// Rows of keys shown on the numbers page, below [symbolKeys].
+  final List<List<KeyboardButtonConfig>> numberPageKeys;
+
+  /// Rows of keys shown on the symbols page, below the alphabet row.
+  final List<List<KeyboardButtonConfig>> symbolPageKeys;
 
   /// The decoration to show around the math field.
   final InputDecoration decoration;
@@ -200,8 +212,6 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
   /// keyboard while returning focus to the field.
   var _suppressReopen = false;
   late var _controller = widget.controller ?? MathFieldEditingController();
-
-  List<String> get _variables => [r'\pi', 'e', ...widget.variables];
 
   /// Whether the keyboard overlay is currently inserted in the tree.
   ///
@@ -514,8 +524,10 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
           locale: Localizations.localeOf(this.context),
           child: MathKeyboard(
             controller: _controller,
-            type: widget.keyboardType,
-            variables: _variables,
+            variables: widget.keyboardVariables ?? widget.variables,
+            symbolKeys: widget.symbolKeys,
+            numberPageKeys: widget.numberPageKeys,
+            symbolPageKeys: widget.symbolPageKeys,
             onSubmit: _submit,
             // Note that we need to pass the insets state, style, and semantics
             // like this because the overlay context does not have the ancestor
@@ -586,18 +598,11 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       return KeyEventResult.handled;
     }
 
-    final configs =
-        <List<KeyboardButtonConfig>>[
-          if (widget.keyboardType ==
-              .expression) ...<List<KeyboardButtonConfig>>[
-            ...standardKeyboard,
-            ...functionKeyboard,
-          ] else if (widget.keyboardType == MathKeyboardType.numberOnly) ...[
-            ...numberKeyboard,
-          ],
-        ].fold<List<KeyboardButtonConfig>>([], (previousValue, element) {
-          return previousValue..addAll(element);
-        });
+    final configs = <KeyboardButtonConfig>[
+      ...widget.numberPageKeys.expand((row) => row),
+      ...widget.symbolPageKeys.expand((row) => row),
+      ...widget.symbolKeys,
+    ];
 
     final characterResult = _handleCharacter(keyEvent.character, configs);
     if (characterResult != null) {
@@ -632,18 +637,19 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       )) {
         final basicConfig = config;
         if (basicConfig.args != null) {
-          _controller.addFunction(basicConfig.value, basicConfig.args!);
+          _controller.addFunction(
+            basicConfig.value,
+            basicConfig.args!,
+            baseTeX: basicConfig.baseTeX,
+          );
         } else {
+          if (basicConfig.baseTeX != null) {
+            _controller.addLeaf(basicConfig.baseTeX!);
+          }
           _controller.addLeaf(basicConfig.value);
         }
         return KeyEventResult.handled;
       }
-    }
-
-    if (widget.keyboardType == .numberOnly) {
-      // Return early in number-only mode because the handlers below are only
-      // for variables/constants.
-      return null;
     }
 
     // Handle user-specified variables. Case-sensitive matches take precedence
@@ -1269,11 +1275,18 @@ class MathFieldEditingController extends ChangeNotifier {
   }
 
   /// Add function to the current node.
-  void addFunction(String tex, List<TeXArg> args) {
+  ///
+  /// When [baseTeX] is provided, that leaf is inserted right before the
+  /// function, so templates such as `x^2` or `u_n` can reuse the generic `^`
+  /// and `_` insertion logic.
+  void addFunction(String tex, List<TeXArg> args, {String? baseTeX}) {
     currentNode.removeCursor();
+    if (baseTeX != null) {
+      currentNode.addTeX(TeXLeaf(baseTeX));
+    }
     final func = TeXFunction(tex, currentNode, args);
 
-    /// Adding a pow requires further action, that's why we handle it in it's
+    // Adding a pow requires further action, that's why we handle it in it's
     /// own function.
     if (tex.startsWith('^')) {
       addPow(func);

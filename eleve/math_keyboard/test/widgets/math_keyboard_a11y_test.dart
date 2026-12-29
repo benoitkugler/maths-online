@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 import 'package:math_keyboard/src/custom_key_icons/custom_key_icons.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
+import '../symbol_keys_helper.dart';
 
 /// Tests for the accessibility and styling additions of the redesigned
 /// [MathKeyboard]: keyboard activation, text scaling, semantics, and the
@@ -26,7 +27,6 @@ void main() {
     MathKeyboardStyle? themeStyle,
     List<String> variables = const [],
     bool accessibleNavigation = false,
-    MathKeyboardType type = MathKeyboardType.expression,
     // Default to a portrait window so the paged layout is exercised; landscape
     // tests pass a wide size to trigger the side-by-side layout.
     Size viewSize = const Size(400, 800),
@@ -36,9 +36,11 @@ void main() {
     addTearDown(tester.view.reset);
     Widget keyboard = MathKeyboard(
       controller: controller,
-      type: type,
       style: style,
       variables: variables,
+      symbolKeys: defaultSymbolKeys(variables),
+      numberPageKeys: defaultNumberPageKeys,
+      symbolPageKeys: defaultSymbolPageKeys,
     );
     if (themeStyle != null) {
       keyboard = MathKeyboardTheme(style: themeStyle, child: keyboard);
@@ -287,7 +289,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: MathField(controller: controller, opensKeyboard: false),
+            body: MathField(
+              controller: controller,
+              opensKeyboard: false,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
+            ),
           ),
         ),
       );
@@ -318,6 +326,9 @@ void main() {
             body: MathField(
               controller: controller,
               opensKeyboard: false,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
               decoration: const InputDecoration(errorText: 'Required'),
             ),
           ),
@@ -348,7 +359,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: MathField(controller: controller, opensKeyboard: false),
+            body: MathField(
+              controller: controller,
+              opensKeyboard: false,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
+            ),
           ),
         ),
       );
@@ -407,7 +424,12 @@ void main() {
             body: MathKeyboardTheme(
               style: MathKeyboardStyle.fallback,
               semantics: localized,
-              child: MathKeyboard(controller: controller),
+              child: MathKeyboard(
+                controller: controller,
+                symbolKeys: defaultSymbolKeys(),
+                numberPageKeys: defaultNumberPageKeys,
+                symbolPageKeys: defaultSymbolPageKeys,
+              ),
             ),
           ),
         ),
@@ -650,34 +672,6 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel('7')),
         containsSemantics(isButton: true, isFocusable: true, isFocused: true),
       );
-
-      handle.dispose();
-    });
-  });
-
-  group('number-only keyboard', () {
-    testWidgets('a stray page toggle keeps the numbers layout and label', (
-      tester,
-    ) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      final handle = tester.ensureSemantics();
-      await pumpKeyboard(
-        tester,
-        controller: controller,
-        type: MathKeyboardType.numberOnly,
-      );
-
-      // `togglePage()` is public and flips `secondPage` even though a
-      // number-only keyboard has no second page. The build must not crash and
-      // must keep the numbers page — layout and its region label in agreement.
-      controller.togglePage();
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(find.bySemanticsLabel('Numbers'), findsOneWidget);
-      expect(find.bySemanticsLabel('Formula'), findsNothing);
-      expect(find.bySemanticsLabel('7'), findsOneWidget);
 
       handle.dispose();
     });

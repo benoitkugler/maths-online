@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
+import '../symbol_keys_helper.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
 
 /// Focus-behavior tests for [MathField] and its on-screen keyboard.
@@ -29,7 +30,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: MathField(autofocus: true, controller: controller),
+          body: MathField(
+                  autofocus: true,
+                  controller: controller,
+                  symbolKeys: defaultSymbolKeys(),
+                  numberPageKeys: defaultNumberPageKeys,
+                  symbolPageKeys: defaultSymbolPageKeys,
+                ),
         ),
       ),
     );
@@ -139,7 +146,13 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                MathField(autofocus: true, controller: controller),
+                MathField(
+                  autofocus: true,
+                  controller: controller,
+                  symbolKeys: defaultSymbolKeys(),
+                  numberPageKeys: defaultNumberPageKeys,
+                  symbolPageKeys: defaultSymbolPageKeys,
+                ),
                 Focus(focusNode: trailingFocus, child: const Text('after')),
               ],
             ),
@@ -208,7 +221,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: MathField(autofocus: true, controller: controller),
+          body: MathField(
+                  autofocus: true,
+                  controller: controller,
+                  symbolKeys: defaultSymbolKeys(),
+                  numberPageKeys: defaultNumberPageKeys,
+                  symbolPageKeys: defaultSymbolPageKeys,
+                ),
         ),
       ),
     );
@@ -252,6 +271,9 @@ void main() {
               MathField(
                 autofocus: true,
                 controller: controller,
+                symbolKeys: defaultSymbolKeys(),
+                numberPageKeys: defaultNumberPageKeys,
+                symbolPageKeys: defaultSymbolPageKeys,
                 opensKeyboard: false,
               ),
               Focus(focusNode: after, child: const Text('after')),
@@ -293,6 +315,9 @@ void main() {
           body: MathField(
             autofocus: true,
             controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
             focusNode: focusNode,
           ),
         ),

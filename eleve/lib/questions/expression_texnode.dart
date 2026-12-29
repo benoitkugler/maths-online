@@ -237,6 +237,9 @@ bool _isVariableLeaf(String s) {
   return inner.runes.length == 1;
 }
 
+/// Valid free-subscript indices: letters and digits, no operators or spaces.
+final _subscriptIndex = RegExp(r'^[\p{L}\p{Nd}]+$', unicode: true);
+
 class _Reader {
   _Reader(this.items);
 
@@ -504,14 +507,11 @@ class _Reader {
             portion: '_',
           );
         }
+        // Free subscript: the student may type any letters/digits (e.g.
+        // `u_n`, `u_i`, `x_1`). Operators or incomplete input are rejected so
+        // the server-format index stays unambiguous.
         final indice = _nodeText(t.argNodes.single);
-        if (indice.isEmpty ||
-            !indice.runes.every(
-              (c) =>
-                  (c >= 48 && c <= 57) ||
-                  (c >= 65 && c <= 90) ||
-                  (c >= 97 && c <= 122),
-            )) {
+        if (!_subscriptIndex.hasMatch(indice)) {
           throw UnsupportedExpressionError('Invalid index', portion: indice);
         }
         expr = Expr(VariableAtom(atom.name, indice));
@@ -664,6 +664,7 @@ class _Reader {
   String _nodeText(TeXNode node) {
     final buffer = StringBuffer();
     for (final child in node.children) {
+      if (child is Cursor) continue;
       if (child is! TeXLeaf) {
         throw const UnsupportedExpressionError('Invalid subscript');
       }

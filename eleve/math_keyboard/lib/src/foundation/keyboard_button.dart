@@ -28,6 +28,7 @@ class BasicKeyboardButtonConfig extends KeyboardButtonConfig {
     required this.label,
     required this.value,
     this.args,
+    this.baseTeX,
     this.asTex = false,
     List<String> keyboardCharacters = const [],
     int? flex,
@@ -42,8 +43,21 @@ class BasicKeyboardButtonConfig extends KeyboardButtonConfig {
   /// List defining the arguments for the function behind this button.
   final List<TeXArg>? args;
 
+  /// Optional TeX leaf inserted before the function (e.g. a fixed base such as
+  /// `{x}` for an `x^2` template).
+  ///
+  /// The [value] and [args] still describe the operator/function to insert, so
+  /// the generic insertion logic can handle it without knowing about specific
+  /// bases.
+  final String? baseTeX;
+
   /// Whether to display the label as TeX or as plain text.
   final bool asTex;
+
+  /// Canonical identity of the inserted expression, used to detect duplicate
+  /// keys across a keyboard layout.
+  String get identity =>
+      '${baseTeX ?? ''}|$value|${args?.join(',') ?? ''}';
 }
 
 /// Class representing a button configuration of the Delete Button.
@@ -79,7 +93,7 @@ class PageButtonConfig extends KeyboardButtonConfig {
 /// List of keyboard button configs for the digits from 0-9.
 ///
 /// List access from 0 to 9 will return the appropriate digit button.
-final _digitButtons = [
+final digitButtons = [
   for (var i = 0; i < 10; i++)
     BasicKeyboardButtonConfig(
       label: '$i',
@@ -260,9 +274,9 @@ final functionKeyboard = [
 /// Standard keyboard for math expression input.
 final standardKeyboard = [
   [
-    _digitButtons[7],
-    _digitButtons[8],
-    _digitButtons[9],
+    digitButtons[7],
+    digitButtons[8],
+    digitButtons[9],
     const BasicKeyboardButtonConfig(
       label: '×',
       value: r'\cdot',
@@ -276,9 +290,9 @@ final standardKeyboard = [
     ),
   ],
   [
-    _digitButtons[4],
-    _digitButtons[5],
-    _digitButtons[6],
+    digitButtons[4],
+    digitButtons[5],
+    digitButtons[6],
     const BasicKeyboardButtonConfig(
       label: '+',
       value: '+',
@@ -287,60 +301,16 @@ final standardKeyboard = [
     _subtractButton,
   ],
   [
-    _digitButtons[1],
-    _digitButtons[2],
-    _digitButtons[3],
+    digitButtons[1],
+    digitButtons[2],
+    digitButtons[3],
     _decimalButton,
     DeleteButtonConfig(),
   ],
   [
     const PageButtonConfig(),
-    _digitButtons[0],
+    digitButtons[0],
     PreviousButtonConfig(),
-    NextButtonConfig(),
-    SubmitButtonConfig(),
-  ],
-];
-
-/// The typeset function rows shown on the left ("Symbols") section of the
-/// landscape keyboard.
-///
-/// These are the function rows of [functionKeyboard] without its final row
-/// (page toggle, parentheses, and cursor navigation), which the landscape
-/// layout places in the numbers section or omits.
-final landscapeFunctionKeyboard = [
-  functionKeyboard[0],
-  functionKeyboard[1],
-  functionKeyboard[2],
-];
-
-/// The rows shown in the right ("Numbers") section of the landscape keyboard.
-///
-/// The first three rows mirror [standardKeyboard]; the last row replaces the
-/// page toggle and submit key (the landscape layout shows a dedicated
-/// full-height submit key) with the parentheses and cursor navigation keys.
-final landscapeNumberKeyboard = [
-  standardKeyboard[0],
-  standardKeyboard[1],
-  standardKeyboard[2],
-  [
-    _digitButtons[0],
-    // The opening and closing parentheses from the function page.
-    functionKeyboard[3][1],
-    functionKeyboard[3][2],
-    PreviousButtonConfig(),
-    NextButtonConfig(),
-  ],
-];
-
-/// Keyboard getting shown for number input only.
-final numberKeyboard = [
-  [_digitButtons[7], _digitButtons[8], _digitButtons[9], _subtractButton],
-  [_digitButtons[4], _digitButtons[5], _digitButtons[6], _decimalButton],
-  [_digitButtons[1], _digitButtons[2], _digitButtons[3], DeleteButtonConfig()],
-  [
-    PreviousButtonConfig(),
-    _digitButtons[0],
     NextButtonConfig(),
     SubmitButtonConfig(),
   ],

@@ -11,6 +11,236 @@ final _allLetters = <String>[
   ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
 ];
 
+/// Letters shown in the on-screen alphabet. Lowercase `e` is represented by
+/// the explicit exponential/constant keys instead.
+final _keyboardLetters = _allLetters.where((letter) => letter != 'e').toList();
+
+/// Commonly used symbols and templates for the keyboard's top row.
+final expressionSymbolKeys = <BasicKeyboardButtonConfig>[
+  const BasicKeyboardButtonConfig(label: 'x', value: '{x}', asTex: true),
+  const BasicKeyboardButtonConfig(
+    label: r'x^2',
+    value: '^2',
+    baseTeX: '{x}',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'x^{\Box}',
+    value: '^',
+    baseTeX: '{x}',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'\frac{\Box}{\Box}',
+    value: r'\frac',
+    args: [.braces, .braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'\sqrt{\Box}',
+    value: r'\sqrt',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'\infty',
+    value: r'\infty',
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(label: 'n', value: '{n}', asTex: true),
+  const BasicKeyboardButtonConfig(
+    label: r'u_{\Box}',
+    value: '_',
+    baseTeX: '{u}',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'{e}^{\Box}',
+    value: '^',
+    baseTeX: '{e}',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'\ln(\Box)',
+    value: r'\ln(',
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(label: r'\pi', value: r'{\pi}', asTex: true),
+  const BasicKeyboardButtonConfig(
+    label: r'\Box^{\Box}',
+    value: '^',
+    args: [.braces],
+    asTex: true,
+  ),
+  const BasicKeyboardButtonConfig(
+    label: r'\Box_{\Box}',
+    value: '_',
+    args: [.braces],
+    asTex: true,
+  ),
+];
+
+/// Explicit rows for the numbers page (no fraction here: [expressionSymbolKeys]
+/// already declares `\frac`).
+final expressionNumberPageKeys = <List<KeyboardButtonConfig>>[
+  [
+    digitButtons[7],
+    digitButtons[8],
+    digitButtons[9],
+    const BasicKeyboardButtonConfig(
+      label: '×',
+      value: r'\cdot',
+      keyboardCharacters: ['*'],
+    ),
+  ],
+  [
+    digitButtons[4],
+    digitButtons[5],
+    digitButtons[6],
+    const BasicKeyboardButtonConfig(
+      label: '+',
+      value: '+',
+      keyboardCharacters: ['+'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: '−',
+      value: '-',
+      keyboardCharacters: ['-'],
+    ),
+  ],
+  [
+    digitButtons[1],
+    digitButtons[2],
+    digitButtons[3],
+    const BasicKeyboardButtonConfig(
+      label: '.',
+      value: '.',
+      keyboardCharacters: ['.', ','],
+    ),
+    DeleteButtonConfig(),
+  ],
+  [
+    const PageButtonConfig(),
+    digitButtons[0],
+    PreviousButtonConfig(),
+    NextButtonConfig(),
+    SubmitButtonConfig(),
+  ],
+];
+
+/// Explicit rows for the symbols page, containing only keys not already
+/// declared by [expressionSymbolKeys].
+final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
+  [
+    const BasicKeyboardButtonConfig(
+      label: r'\sin',
+      value: r'\sin(',
+      asTex: true,
+      keyboardCharacters: ['s'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\sin^{-1}',
+      value: r'\sin^{-1}(',
+      asTex: true,
+    ),
+  ],
+  [
+    const BasicKeyboardButtonConfig(
+      label: r'\sqrt[\Box]{\Box}',
+      value: r'\sqrt',
+      args: [.brackets, .braces],
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\cos',
+      value: r'\cos(',
+      asTex: true,
+      keyboardCharacters: ['c'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\cos^{-1}',
+      value: r'\cos^{-1}(',
+      asTex: true,
+    ),
+  ],
+  [
+    const BasicKeyboardButtonConfig(
+      label: r'\log_{\Box}(\Box)',
+      value: r'\log_',
+      asTex: true,
+      args: [.braces, .parentheses],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\tan',
+      value: r'\tan(',
+      asTex: true,
+      keyboardCharacters: ['t'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\tan^{-1}',
+      value: r'\tan^{-1}(',
+      asTex: true,
+    ),
+  ],
+  [
+    const PageButtonConfig(flex: 3),
+    const BasicKeyboardButtonConfig(
+      label: '(',
+      value: '(',
+      keyboardCharacters: ['('],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ')',
+      value: ')',
+      keyboardCharacters: [')'],
+    ),
+    PreviousButtonConfig(),
+    NextButtonConfig(),
+    DeleteButtonConfig(),
+  ],
+  [
+    const BasicKeyboardButtonConfig(
+      label: '!',
+      value: '!',
+      keyboardCharacters: ['!'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ';',
+      value: ';',
+      keyboardCharacters: [';'],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\{',
+      value: r'\{',
+      keyboardCharacters: ['{'],
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\}',
+      value: r'\}',
+      keyboardCharacters: ['}'],
+      asTex: true,
+    ),
+  ],
+  [
+    const BasicKeyboardButtonConfig(
+      label: '[',
+      value: '[',
+      keyboardCharacters: ['['],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: ']',
+      value: ']',
+      keyboardCharacters: [']'],
+    ),
+    const BasicKeyboardButtonConfig(label: 'e', value: '{e}'),
+  ],
+];
+
 class ExpressionController extends FieldController {
   final MathFieldEditingController mathController;
 
@@ -33,12 +263,7 @@ class ExpressionController extends FieldController {
     final denominator = TeXNode(null);
     final root = TeXNode(null);
     root.children.add(
-      TeXFunction(
-        r'\frac',
-        root,
-        [.braces, .braces],
-        [numerator, denominator],
-      ),
+      TeXFunction(r'\frac', root, [.braces, .braces], [numerator, denominator]),
     );
     mathController.updateTree(root, cursorNode: numerator);
     _isDirty = false;
@@ -139,6 +364,10 @@ class _ExpressionFieldWState extends State<ExpressionFieldW> {
       controller: widget._controller.mathController,
       autofocus: widget.autofocus,
       variables: _allLetters,
+      keyboardVariables: _keyboardLetters,
+      symbolKeys: expressionSymbolKeys,
+      numberPageKeys: expressionNumberPageKeys,
+      symbolPageKeys: expressionSymbolPageKeys,
       decoration: InputDecoration(
         isDense: true,
         contentPadding: const EdgeInsets.only(top: 10, bottom: 4),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 import 'package:math_keyboard/src/custom_key_icons/custom_key_icons.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
+import '../symbol_keys_helper.dart';
 
 /// Characterization tests that lock down the interactive behavior of the
 /// [MathKeyboard] (button -> controller action mapping, page toggling, keyboard
@@ -16,7 +17,6 @@ void main() {
   Future<void> pumpKeyboard(
     WidgetTester tester, {
     required MathFieldEditingController controller,
-    MathKeyboardType type = MathKeyboardType.expression,
     List<String> variables = const [],
     VoidCallback? onSubmit,
   }) async {
@@ -30,8 +30,10 @@ void main() {
         home: Scaffold(
           body: MathKeyboard(
             controller: controller,
-            type: type,
             variables: variables,
+            symbolKeys: defaultSymbolKeys(variables),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
             onSubmit: onSubmit,
           ),
         ),
@@ -150,44 +152,6 @@ void main() {
       expect(find.byIcon(CustomKeyIcons.key_symbols), findsOneWidget);
     });
 
-    testWidgets('numberOnly keyboard omits the page toggle but types digits', (
-      tester,
-    ) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      await pumpKeyboard(
-        tester,
-        controller: controller,
-        type: MathKeyboardType.numberOnly,
-      );
-
-      expect(find.byIcon(CustomKeyIcons.key_symbols), findsNothing);
-
-      await tester.tap(find.widgetWithText(KeyboardButton, '9'));
-      await tester.pump();
-
-      expect(value(controller), '9');
-    });
-
-    testWidgets('numberOnly keyboard survives a togglePage to the missing '
-        'second page', (tester) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      await pumpKeyboard(
-        tester,
-        controller: controller,
-        type: MathKeyboardType.numberOnly,
-      );
-
-      // A number-only keyboard has no second page; toggling it (a public API)
-      // must not crash on a null `page2`.
-      controller.togglePage();
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(find.widgetWithText(KeyboardButton, '9'), findsOneWidget);
-    });
-
     testWidgets('expression keyboard renders the navigation icons', (
       tester,
     ) async {
@@ -230,6 +194,9 @@ void main() {
             body: MathField(
               autofocus: true,
               controller: controller,
+              symbolKeys: defaultSymbolKeys(),
+              numberPageKeys: defaultNumberPageKeys,
+              symbolPageKeys: defaultSymbolPageKeys,
               onChanged: (value) => changed = value,
             ),
           ),

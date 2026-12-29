@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/src/foundation/decimal_separator.dart';
+import 'package:math_keyboard/src/foundation/keyboard_button.dart';
 import 'package:math_keyboard/src/foundation/math_keyboard_semantics.dart';
 import 'package:math_keyboard/src/widgets/math_field.dart';
-import 'package:math_keyboard/src/widgets/math_keyboard.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard_theme.dart';
 
 /// A [FormField] that contains a [MathField].
@@ -28,8 +28,11 @@ class MathFormField extends FormField<String> {
     this.controller,
     FocusNode? focusNode,
     InputDecoration decoration = const InputDecoration(),
-    MathKeyboardType keyboardType = MathKeyboardType.expression,
     List<String> variables = const [],
+    List<String>? keyboardVariables,
+    required List<BasicKeyboardButtonConfig> symbolKeys,
+    required List<List<KeyboardButtonConfig>> numberPageKeys,
+    required List<List<KeyboardButtonConfig>> symbolPageKeys,
     bool autofocus = false,
     ValueChanged<String>? onChanged,
     ValueChanged<String>? onFieldSubmitted,
@@ -60,8 +63,11 @@ class MathFormField extends FormField<String> {
              controller: state._controller,
              focusNode: focusNode,
              decoration: decoration.copyWith(errorText: field.errorText),
-             keyboardType: keyboardType,
              variables: variables,
+             keyboardVariables: keyboardVariables,
+             symbolKeys: symbolKeys,
+             numberPageKeys: numberPageKeys,
+             symbolPageKeys: symbolPageKeys,
              autofocus: autofocus,
              onChanged: onChangedHandler,
              onSubmitted: onFieldSubmitted,
