@@ -7,10 +7,9 @@ import 'package:math_keyboard/src/foundation/keyboard_button.dart';
 import 'package:math_keyboard/src/foundation/math_keyboard_semantics.dart';
 import 'package:math_keyboard/src/foundation/node.dart';
 import 'package:math_keyboard/src/foundation/decimal_separator.dart';
-import 'package:math_keyboard/src/foundation/tex2node.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard.dart';
-import 'package:math_keyboard/src/widgets/math_keyboard_theme.dart';
-import 'package:math_keyboard/src/widgets/view_insets.dart';
+
+final _singleLetter = RegExp(r'^\p{L}$', unicode: true);
 
 /// Widget that is like a [TextField] for math expressions.
 ///
@@ -21,22 +20,14 @@ class MathField extends StatefulWidget {
   const MathField({
     super.key,
     this.autofocus = false,
-    this.focusNode,
     this.controller,
-    this.variables = const ['x'],
     this.keyboardVariables,
     required this.symbolKeys,
     required this.numberPageKeys,
     required this.symbolPageKeys,
     this.landscapeFunctionRowCount = 3,
     this.decoration = const InputDecoration(),
-    this.onChanged,
     this.onSubmitted,
-    this.opensKeyboard = true,
-    this.style,
-    this.semantics,
-    this.semanticsValue,
-    this.decimalSeparator,
   });
 
   /// The controller for the math field.
@@ -50,16 +41,10 @@ class MathField extends StatefulWidget {
   /// of disposing it.
   final MathFieldEditingController? controller;
 
-  /// The additional variables a user can use.
-  ///
-  /// Defaults to including "x".
-  final List<String> variables;
-
   /// Variables shown in the keyboard's alphabet row.
   ///
-  /// If `null`, [variables] is used. This can differ from [variables] when a
-  /// letter should remain available for physical keyboard input without being
-  /// shown in the on-screen alphabet.
+  /// Defaults to `['x']`. Physical keyboard letters are accepted independently
+  /// of this list.
   final List<String>? keyboardVariables;
 
   /// Configs for the horizontally scrollable top row of the keyboard, shown on
@@ -79,13 +64,6 @@ class MathField extends StatefulWidget {
   /// The decoration to show around the math field.
   final InputDecoration decoration;
 
-  /// Function that is called when the expression inside of the math field
-  /// changes,
-  ///
-  /// The passed [value] is the TeX representation of the expression. You can
-  /// make use of [parseTeXToNode] to convert it into a [TeXNode] tree.
-  final void Function(String value)? onChanged;
-
   /// Whether this math field should focus itself if nothing else is already
   /// focused.
   ///
@@ -96,80 +74,15 @@ class MathField extends StatefulWidget {
   /// Defaults to `false`. Cannot be `null`.
   final bool autofocus;
 
-  /// Defines the keyboard focus for this widget.
-  ///
-  /// The [focusNode] is a long-lived object that's typically managed by a
-  /// [StatefulWidget] parent. See [FocusNode] for more information.
-  ///
-  /// To give the keyboard focus to this widget, provide a [focusNode] and then
-  /// use the current [FocusScope] to request the focus:
-  ///
-  /// ```dart
-  /// FocusScope.of(context).requestFocus(myFocusNode);
-  /// ```
-  ///
-  /// This happens automatically when the widget is tapped.
-  ///
-  /// To be notified when the widget gains or loses the focus, add a listener
-  /// to the [focusNode]:
-  ///
-  /// ```dart
-  /// focusNode.addListener(() { print(myFocusNode.hasFocus); });
-  /// ```
-  ///
-  /// If null, this widget will create its own [FocusNode].
-  final FocusNode? focusNode;
-
   /// Called when the user indicates that they are done with editing the math
   /// field.
   ///
   /// This happens e.g. when the enter key is pressed.
   ///
-  /// Note that the math field is unfocused (the [focusNode] is unfocused)
-  /// **before** [onSubmitted] is called.
+  /// Note that the math field is unfocused **before** [onSubmitted] is called.
   ///
   /// Can be `null`.
   final ValueChanged<String>? onSubmitted;
-
-  /// Whether the field should open a keyboard on focus by itself or not.
-  ///
-  /// Set this to false if you want to provide input via an external source by
-  /// using [controller].
-  ///
-  /// Defaults to `true`.
-  final bool opensKeyboard;
-
-  /// The visual styling of the on-screen math keyboard.
-  ///
-  /// If `null`, the style is resolved from the nearest [MathKeyboardTheme], or
-  /// [MathKeyboardStyle.fallback] if there is none.
-  final MathKeyboardStyle? style;
-
-  /// The screen-reader strings of the math field and its on-screen keyboard.
-  ///
-  /// If `null`, the semantics are resolved from the nearest [MathKeyboardTheme],
-  /// or [MathKeyboardSemantics.fallback] if there is none.
-  final MathKeyboardSemantics? semantics;
-
-  /// The decimal separator to display in this field and on its keyboard.
-  ///
-  /// If `null`, it is resolved from the nearest [MathKeyboardTheme], or from
-  /// the current locale if there is none.
-  ///
-  /// This only affects what the field displays and announces. The TeX reported
-  /// by [onChanged] and [onSubmitted] always uses the canonical `.`, so that
-  /// the value can be stored and parsed independently of the locale. Render it
-  /// with [DecimalSeparator.applyTo] to show the same number the field shows.
-  final DecimalSeparator? decimalSeparator;
-
-  /// The spoken value the screen reader announces for the field's content.
-  ///
-  /// When provided, this overrides the built-in linearization of the expression
-  /// — letting a consumer supply a richer rendering from a dedicated TeX-to-
-  /// speech engine. When `null` (the default), the field falls back to its own
-  /// [MathFieldEditingController.readableExpression], so the package needs no
-  /// extra dependency to remain accessible on its own.
-  final String? semanticsValue;
 
   @override
   _MathFieldState createState() => _MathFieldState();
@@ -193,18 +106,10 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
 
   OverlayEntry? _overlayEntry;
 
-  /// The separator in effect, resolved from the widget argument, the nearest
-  /// [MathKeyboardTheme], or the locale.
-  ///
-  /// Cached because the value is needed outside of [build], when opening the
-  /// keyboard overlay.
-  late DecimalSeparator _decimalSeparator;
-  late var _focusNode =
-      widget.focusNode ??
-      FocusNode(
-        debugLabel: 'math_keyboard_$hashCode',
-        descendantsAreFocusable: false,
-      );
+  late final _focusNode = FocusNode(
+    debugLabel: 'math_keyboard_$hashCode',
+    descendantsAreFocusable: false,
+  );
 
   /// Owns the on-screen keys so focus can move between the field and the
   /// keyboard without the keyboard closing (its visibility tracks whether
@@ -249,22 +154,8 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _decimalSeparator =
-        widget.decimalSeparator ??
-        MathKeyboardTheme.decimalSeparatorOf(context);
-  }
-
-  @override
   void didUpdateWidget(MathField oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.decimalSeparator != widget.decimalSeparator) {
-      _decimalSeparator =
-          widget.decimalSeparator ??
-          MathKeyboardTheme.decimalSeparatorOf(context);
-    }
 
     if (oldWidget.controller != widget.controller) {
       if (oldWidget.controller != null) {
@@ -277,26 +168,6 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
 
       _controller = widget.controller ?? MathFieldEditingController();
       _controller.addListener(_handleControllerUpdate);
-    }
-
-    if (oldWidget.focusNode != widget.focusNode) {
-      if (oldWidget.focusNode == null) {
-        assert(widget.focusNode != null);
-        // Dispose the focus node created by our state instance.
-        _focusNode.dispose();
-        // Assign the new outside focus node.
-        _focusNode = widget.focusNode!;
-      } else if (widget.focusNode == null) {
-        assert(oldWidget.focusNode != null);
-        // Instantiate new local focus node.
-        _focusNode = FocusNode(
-          debugLabel: 'math_keyboard_$hashCode',
-          descendantsAreFocusable: false,
-        );
-      } else {
-        // Switch the outside focus node.
-        _focusNode = widget.focusNode!;
-      }
     }
   }
 
@@ -315,10 +186,7 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       _controller.dispose();
     }
 
-    if (widget.focusNode == null) {
-      // Dispose the local focus node.
-      _focusNode.dispose();
-    }
+    _focusNode.dispose();
 
     _keyboardFocusScopeNode.removeListener(_handleKeyboardFocusChanged);
     _keyboardFocusScopeNode.dispose();
@@ -361,15 +229,6 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
         );
       });
     }
-
-    final expression = _controller.currentEditingValue(
-      placeholderWhenEmpty: false,
-    );
-    // We want to make sure to execute the callback after we have
-    // executed all of our logic that we know has to be executed.
-    // This is because the callback might throw an exception, in which
-    // case we would lose the cursor.
-    widget.onChanged?.call(expression);
   }
 
   /// Handles any focus changes of the math field, i.e. essentially when
@@ -517,8 +376,6 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
   }
 
   void _openKeyboard(BuildContext context) {
-    if (!widget.opensKeyboard) return;
-
     _overlayEntry?.remove();
     _overlayEntry = OverlayEntry(
       builder: (context) {
@@ -529,21 +386,13 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
           locale: Localizations.localeOf(this.context),
           child: MathKeyboard(
             controller: _controller,
-            variables: widget.keyboardVariables ?? widget.variables,
+            variables: widget.keyboardVariables ?? const ['x'],
             symbolKeys: widget.symbolKeys,
             numberPageKeys: widget.numberPageKeys,
             symbolPageKeys: widget.symbolPageKeys,
             landscapeFunctionRowCount: widget.landscapeFunctionRowCount,
             onSubmit: _submit,
-            // Note that we need to pass the insets state, style, and semantics
-            // like this because the overlay context does not have the ancestor
-            // state.
-            insetsState: MathKeyboardViewInsetsState.of(this.context),
             slideAnimation: _keyboardSlideController,
-            style: widget.style ?? MathKeyboardTheme.styleOf(this.context),
-            semantics:
-                widget.semantics ?? MathKeyboardTheme.semanticsOf(this.context),
-            decimalSeparator: _decimalSeparator,
             focusScopeNode: _keyboardFocusScopeNode,
             onExitToField: _returnFocusToField,
             onExitToNext: _exitKeyboardForward,
@@ -658,30 +507,9 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
       }
     }
 
-    // Handle user-specified variables. Case-sensitive matches take precedence
-    // so that typing an uppercase letter inserts the uppercase variable.
-    for (final variable in widget.variables) {
-      if (variable == character) {
-        _controller.addLeaf('{$variable}');
-        return KeyEventResult.handled;
-      }
-    }
-    for (final variable in widget.variables) {
-      final startingCharacter = variable.substring(0, 1).toLowerCase();
-      if (startingCharacter == lowerCaseCharacter) {
-        _controller.addLeaf('{$variable}');
-        return KeyEventResult.handled;
-      }
-    }
-
-    // Handle generally specified constants, only when no matching variable
-    // was provided.
-    if (lowerCaseCharacter == 'p') {
-      _controller.addLeaf(r'{\pi}');
-      return KeyEventResult.handled;
-    }
-    if (lowerCaseCharacter == 'e') {
-      _controller.addLeaf('{e}');
+    // Any single letter is a variable; no separate allow-list is needed.
+    if (_singleLetter.hasMatch(character)) {
+      _controller.addLeaf('{$character}');
       return KeyEventResult.handled;
     }
     return null;
@@ -758,11 +586,8 @@ class _MathFieldState extends State<MathField> with TickerProviderStateMixin {
                   // double-tap) through the same open logic as a pointer tap,
                   // so the keyboard can be opened without a pointer.
                   onTap: _handleTap,
-                  semantics:
-                      widget.semantics ??
-                      MathKeyboardTheme.semanticsOf(context),
-                  semanticsValue: widget.semanticsValue,
-                  decimalSeparator: _decimalSeparator,
+                  semantics: MathKeyboardSemantics.fallback,
+                  decimalSeparator: DecimalSeparator.of(context),
                   decoration: widget.decoration.applyDefaults(
                     Theme.of(context).inputDecorationTheme,
                   ),
@@ -787,7 +612,6 @@ class _FieldPreview extends StatelessWidget {
     required this.decoration,
     required this.scrollController,
     required this.semantics,
-    required this.semanticsValue,
     required this.decimalSeparator,
     required this.onTap,
   }) : super(key: key);
@@ -801,10 +625,6 @@ class _FieldPreview extends StatelessWidget {
 
   /// The screen-reader strings of the math field.
   final MathKeyboardSemantics semantics;
-
-  /// An externally supplied spoken value that overrides the built-in
-  /// linearization, or `null` to fall back to [readableExpression].
-  final String? semanticsValue;
 
   /// The resolved decimal separator shown in the preview.
   final DecimalSeparator decimalSeparator;
@@ -939,14 +759,10 @@ class _FieldPreview extends StatelessWidget {
     // the keyboard, since the ancestor gesture detector's tap is not on this
     // node. Editing actions are intentionally not declared: input comes from
     // the custom math keyboard, not from `onSetText`/`onSetSelection`.
-    // Prefer an externally supplied spoken value (e.g. from a dedicated
-    // TeX-to-speech engine); fall back to the built-in linearization otherwise.
-    final readableExpression =
-        semanticsValue ??
-        controller.readableExpression(
-          semantics,
-          decimalSeparator: decimalSeparator,
-        );
+    final readableExpression = controller.readableExpression(
+      semantics,
+      decimalSeparator: decimalSeparator,
+    );
     return Semantics(
       textField: true,
       // The field is not editable via the OS keyboard (input comes from the
@@ -962,9 +778,8 @@ class _FieldPreview extends StatelessWidget {
           ? readableExpression
           : _semanticsLabel,
       value: kIsWeb ? null : readableExpression,
-      // The decorator subtree (which renders the validation error) is excluded,
-      // so a `MathFormField` error would otherwise be silent to screen readers.
-      // Surface it on this node instead.
+      // The decorator subtree is excluded from semantics, so decoration errors
+      // must be surfaced on this node instead.
       hint: decoration.errorText,
       onTap: onTap,
       // Drop the descendants' raw semantics (typeset glyphs + the decorator's
@@ -1013,32 +828,14 @@ class MathFieldEditingController extends ChangeNotifier {
     return expression;
   }
 
-  /// Parses [tex] and clears the current value, setting it to the parsed
-  /// [TeXNode] tree.
-  void updateLatex(String tex) {
-    root = parseTeXToNode(tex);
-    currentNode = root;
-    currentNode.courserPosition = currentNode.children.length;
-    currentNode.setCursor();
-    notifyListeners();
-  }
-
   /// Clears the current value and sets it to the [node] tree directly.
   ///
-  /// Unlike [updateLatex], this does not go through a TeX string, so
-  /// callers can build and provide a [TeXNode] tree themselves. The tree must
-  /// not contain a [Cursor] node; the cursor is placed in [cursorNode]
-  /// (the root node by default) at [cursorPosition], or at the end of that
-  /// node if none is given.
-  void updateTree(TeXNode node, {TeXNode? cursorNode, int? cursorPosition}) {
+  /// The tree must not contain a [Cursor] node. The cursor is placed in
+  /// [cursorNode] (the root node by default) at the end of that node.
+  void updateTree(TeXNode node, {TeXNode? cursorNode}) {
     root = node;
     currentNode = cursorNode ?? root;
-    final position = cursorPosition ?? currentNode.children.length;
-    currentNode.courserPosition = position < 0
-        ? 0
-        : position > currentNode.children.length
-        ? currentNode.children.length
-        : position;
+    currentNode.courserPosition = currentNode.children.length;
     currentNode.setCursor();
     notifyListeners();
   }
@@ -1295,11 +1092,11 @@ class MathFieldEditingController extends ChangeNotifier {
     // Adding a pow requires further action, that's why we handle it in it's
     /// own function.
     if (tex.startsWith('^')) {
-      addPow(func);
+      _addPow(func);
     }
     // The same applies for fractions.
     else if (tex == r'\frac') {
-      addFrac(func);
+      _addFrac(func);
     } else {
       currentNode.addTeX(func);
       currentNode = func.argNodes.first;
@@ -1312,7 +1109,7 @@ class MathFieldEditingController extends ChangeNotifier {
   ///
   /// If the expression is ^2 instead of ^, we want to set 2 as the argument
   /// of the pow function directly.
-  void addPow(TeXFunction pow) {
+  void _addPow(TeXFunction pow) {
     final posBefore = currentNode.courserPosition - 1;
 
     /// We don't allow having to pow's next to each other (x^2^2), since this
@@ -1338,7 +1135,7 @@ class MathFieldEditingController extends ChangeNotifier {
   ///
   /// There are two options: Either we divide the previous term, or we add an
   /// empty frac.
-  void addFrac(TeXFunction frac) {
+  void _addFrac(TeXFunction frac) {
     // We first want to divide the list with children at the current courser
     // position. This way, we can always look at the last element in the list,
     // when taking the numerator, and don't need to keep track of the index.

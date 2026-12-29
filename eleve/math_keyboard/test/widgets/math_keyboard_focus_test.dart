@@ -31,12 +31,12 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: MathField(
-                  autofocus: true,
-                  controller: controller,
-                  symbolKeys: defaultSymbolKeys(),
-                  numberPageKeys: defaultNumberPageKeys,
-                  symbolPageKeys: defaultSymbolPageKeys,
-                ),
+            autofocus: true,
+            controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
       ),
     );
@@ -222,12 +222,12 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: MathField(
-                  autofocus: true,
-                  controller: controller,
-                  symbolKeys: defaultSymbolKeys(),
-                  numberPageKeys: defaultNumberPageKeys,
-                  symbolPageKeys: defaultSymbolPageKeys,
-                ),
+            autofocus: true,
+            controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
       ),
     );
@@ -248,98 +248,6 @@ void main() {
       find.byType(MathKeyboard),
       findsNothing,
       reason: 'escape dismisses the keyboard',
-    );
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('tab traverses out normally when the keyboard is not open', (
-    tester,
-  ) async {
-    final controller = MathFieldEditingController();
-    final after = FocusNode();
-    addTearDown(controller.dispose);
-    addTearDown(after.dispose);
-
-    // opensKeyboard:false keeps the keyboard closed while the field is focused —
-    // the state where Tab used to be swallowed and crash on the unmounted scope.
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              MathField(
-                autofocus: true,
-                controller: controller,
-                symbolKeys: defaultSymbolKeys(),
-                numberPageKeys: defaultNumberPageKeys,
-                symbolPageKeys: defaultSymbolPageKeys,
-                opensKeyboard: false,
-              ),
-              Focus(focusNode: after, child: const Text('after')),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-
-    expect(tester.takeException(), isNull, reason: 'Tab must not crash');
-    expect(
-      after.hasFocus,
-      isTrue,
-      reason: 'Tab moves to the next control instead of being swallowed',
-    );
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('refocusing while the keyboard is sliding out reopens it', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final controller = MathFieldEditingController();
-    final focusNode = FocusNode();
-    addTearDown(controller.dispose);
-    addTearDown(focusNode.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: MathField(
-            autofocus: true,
-            controller: controller,
-            symbolKeys: defaultSymbolKeys(),
-            numberPageKeys: defaultNumberPageKeys,
-            symbolPageKeys: defaultSymbolPageKeys,
-            focusNode: focusNode,
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300)); // finish slide-in
-    expect(find.byType(MathKeyboard), findsOneWidget);
-
-    // Blur to start the slide-out, then refocus partway through it.
-    focusNode.unfocus();
-    await tester.pump(); // deliver blur + schedule the deferred close
-    await tester.pump(); // run the close → start the reverse
-    await tester.pump(const Duration(milliseconds: 100)); // mid slide-out
-    focusNode.requestFocus();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400)); // finish slide-in
-
-    expect(
-      find.byType(MathKeyboard),
-      findsOneWidget,
-      reason: 'refocusing mid-close must resume opening, not leave no keyboard',
     );
 
     await tester.pumpWidget(const SizedBox());

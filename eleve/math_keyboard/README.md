@@ -57,7 +57,7 @@ Widget build(BuildContext context) {
               return key.value != r'\frac' && key.value != r'{\pi}';
             }).toList())
         .toList(),
-    variables: const ['x', 'y', 'z'], // Variables usable by typing, and shown on the symbols page.
+    keyboardVariables: const ['x', 'y', 'z'], // Shown on the symbols page; other letters are accepted by typing.
     decoration: const InputDecoration(), // Decorate the input field using the familiar InputDecoration.
     onChanged: (String value) {}, // Respond to changes in the input field.
     onSubmitted: (String value) {}, // Respond to the user submitting their input.

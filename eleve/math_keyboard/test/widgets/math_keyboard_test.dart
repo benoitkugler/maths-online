@@ -188,6 +188,9 @@ void main() {
       final controller = MathFieldEditingController();
       addTearDown(controller.dispose);
       String? changed;
+      controller.addListener(() {
+        changed = controller.currentEditingValue(placeholderWhenEmpty: false);
+      });
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -197,7 +200,6 @@ void main() {
               symbolKeys: defaultSymbolKeys(),
               numberPageKeys: defaultNumberPageKeys,
               symbolPageKeys: defaultSymbolPageKeys,
-              onChanged: (value) => changed = value,
             ),
           ),
         ),

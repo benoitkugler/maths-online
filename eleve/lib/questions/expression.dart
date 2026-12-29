@@ -5,15 +5,13 @@ import 'package:eleve/types/src_maths_questions_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 
-/// All ASCII letters, so that any letter can be typed as a variable.
-final _allLetters = <String>[
-  ...'abcdefghijklmnopqrstuvwxyz'.split(''),
+/// Letters shown in the on-screen alphabet. Lowercase `e` is represented by
+/// the explicit exponential/constant keys instead. Other letters are accepted
+/// by the physical keyboard without being listed here.
+final _keyboardLetters = <String>[
+  ...'abcdefghijklmnopqrstuvwxyz'.split('').where((letter) => letter != 'e'),
   ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
 ];
-
-/// Letters shown in the on-screen alphabet. Lowercase `e` is represented by
-/// the explicit exponential/constant keys instead.
-final _keyboardLetters = _allLetters.where((letter) => letter != 'e').toList();
 
 /// Commonly used symbols and templates for the keyboard's top row.
 final expressionSymbolKeys = <BasicKeyboardButtonConfig>[
@@ -360,7 +358,6 @@ class _ExpressionFieldWState extends State<ExpressionFieldW> {
     final field = MathField(
       controller: widget._controller.mathController,
       autofocus: widget.autofocus,
-      variables: _allLetters,
       keyboardVariables: _keyboardLetters,
       symbolKeys: expressionSymbolKeys,
       numberPageKeys: expressionNumberPageKeys,

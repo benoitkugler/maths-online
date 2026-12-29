@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
@@ -12,7 +11,8 @@ import 'package:math_keyboard/src/foundation/decimal_separator.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
 import 'package:math_keyboard/src/widgets/math_field.dart';
 import 'package:math_keyboard/src/widgets/math_keyboard_theme.dart';
-import 'package:math_keyboard/src/widgets/view_insets.dart';
+
+const _keyboardPadding = EdgeInsets.only(bottom: 4, left: 4, right: 4);
 
 /// Widget displaying the math keyboard.
 ///
@@ -34,16 +34,11 @@ class MathKeyboard extends StatelessWidget {
     required this.numberPageKeys,
     required this.symbolPageKeys,
     this.onSubmit,
-    this.insetsState,
     this.slideAnimation,
-    this.style,
-    this.semantics,
-    this.decimalSeparator,
     this.focusScopeNode,
     this.onExitToField,
     this.onExitToNext,
     this.onClose,
-    this.padding = const EdgeInsets.only(bottom: 4, left: 4, right: 4),
     this.landscapeFunctionRowCount = 3,
   }) : assert(
          landscapeFunctionRowCount >= 0,
@@ -62,11 +57,6 @@ class MathKeyboard extends StatelessWidget {
   ///
   /// Must not be `null`.
   final MathFieldEditingController controller;
-
-  /// The state for reporting the keyboard insets.
-  ///
-  /// If `null`, the math keyboard will not report about its bottom inset.
-  final MathKeyboardViewInsetsState? insetsState;
 
   /// Animation that indicates the current slide progress of the keyboard.
   ///
@@ -89,18 +79,6 @@ class MathKeyboard extends StatelessWidget {
   /// Number of leading [symbolPageKeys] rows shown in the landscape function
   /// column. Defaults to three for compatibility with the standard layout.
   final int landscapeFunctionRowCount;
-
-  /// The visual styling of the keyboard.
-  ///
-  /// If `null`, the style is resolved from the nearest [MathKeyboardTheme], or
-  /// [MathKeyboardStyle.fallback] if there is none.
-  final MathKeyboardStyle? style;
-
-  /// The screen-reader strings of the keyboard.
-  ///
-  /// If `null`, the semantics are resolved from the nearest [MathKeyboardTheme],
-  /// or [MathKeyboardSemantics.fallback] if there is none.
-  final MathKeyboardSemantics? semantics;
 
   /// The focus scope that owns the keys.
   ///
@@ -134,17 +112,6 @@ class MathKeyboard extends StatelessWidget {
   ///
   /// Can be `null`.
   final VoidCallback? onSubmit;
-
-  /// Insets of the keyboard.
-  ///
-  /// Defaults to `const EdgeInsets.only(bottom: 4, left: 4, right: 4),`.
-  final EdgeInsets padding;
-
-  /// The decimal separator shown on the decimal key.
-  ///
-  /// If `null`, it is resolved from the nearest [MathKeyboardTheme], or from
-  /// the current locale if there is none.
-  final DecimalSeparator? decimalSeparator;
 
   /// Whether every visible basic key declares a distinct inserted expression
   /// within the page or landscape layout currently being displayed.
@@ -187,8 +154,8 @@ class MathKeyboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = this.style ?? MathKeyboardTheme.styleOf(context);
-    final semantics = this.semantics ?? MathKeyboardTheme.semanticsOf(context);
+    const style = MathKeyboardStyle.fallback;
+    const semantics = MathKeyboardSemantics.fallback;
     final scaler = MediaQuery.textScalerOf(context);
     // The constructor asserts `maxTextScaleFactor >= 1`, but asserts are
     // stripped in release builds, so guard the upper bound: a runtime-computed
@@ -239,83 +206,73 @@ class MathKeyboard extends StatelessWidget {
                 ),
                 child: SafeArea(
                   top: false,
-                  child: _KeyboardBody(
-                    insetsState: insetsState,
-                    slideAnimation: slideAnimation == null
-                        ? null
-                        : curvedSlideAnimation,
-                    // Note: the subtree is intentionally NOT wrapped in a
-                    // `MediaQuery` with `TextScaler.noScaling`. The
-                    // large-content-viewer keys read the ambient text scale to
-                    // decide whether to enable the long-press magnifier, so it
-                    // must remain visible here. Labels avoid double-scaling by
-                    // setting `TextScaler.noScaling` on the individual `Text`s.
-                    // Group the whole keyboard so it announces as a single unit
-                    // containing the section landmarks. It is deliberately not a
-                    // landmark itself — only the sections are jump targets, to
-                    // avoid nested landmarks.
-                    child: Semantics(
-                      container: true,
-                      explicitChildNodes: true,
-                      label: semantics.keyboardGroupLabel,
-                      child: FocusScope(
-                        node: focusScopeNode,
-                        child: _wrapTabBoundary(
-                          CallbackShortcuts(
-                            bindings: {
-                              if (onClose != null)
-                                const SingleActivator(
-                                  LogicalKeyboardKey.escape,
-                                ): onClose!,
-                            },
-                            // Tab traverses the keys as ordinary buttons (and
-                            // out to the next control at the ends); the arrow
-                            // keys are a bonus for 2-D movement across the grid.
-                            child: Shortcuts(
-                              shortcuts: const {
-                                SingleActivator(
-                                  LogicalKeyboardKey.arrowLeft,
-                                ): DirectionalFocusIntent(
-                                  TraversalDirection.left,
-                                ),
-                                SingleActivator(
-                                  LogicalKeyboardKey.arrowRight,
-                                ): DirectionalFocusIntent(
-                                  TraversalDirection.right,
-                                ),
-                                SingleActivator(
-                                  LogicalKeyboardKey.arrowUp,
-                                ): DirectionalFocusIntent(
-                                  TraversalDirection.up,
-                                ),
-                                SingleActivator(
-                                  LogicalKeyboardKey.arrowDown,
-                                ): DirectionalFocusIntent(
-                                  TraversalDirection.down,
-                                ),
-                              },
-                              child: FocusTraversalGroup(
-                                // Sections carry an explicit traversal order
-                                // (numbers, then formula, then submit) via
-                                // FocusTraversalOrder; keys without one fall
-                                // back to reading order within their section.
-                                policy: OrderedTraversalPolicy(),
-                                child: isLandscape
-                                    ? _buildLandscape(
-                                        context,
-                                        style: style,
-                                        semantics: semantics,
-                                        fontSize: fontSize,
-                                        keyHeight: keyHeight,
-                                      )
-                                    : _buildPortrait(
-                                        context,
-                                        style: style,
-                                        semantics: semantics,
-                                        fontSize: fontSize,
-                                        keyHeight: keyHeight,
-                                      ),
+                  // Note: the subtree is intentionally NOT wrapped in a
+                  // `MediaQuery` with `TextScaler.noScaling`. The
+                  // large-content-viewer keys read the ambient text scale to
+                  // decide whether to enable the long-press magnifier, so it
+                  // must remain visible here. Labels avoid double-scaling by
+                  // setting `TextScaler.noScaling` on the individual `Text`s.
+                  // Group the whole keyboard so it announces as a single unit
+                  // containing the section landmarks. It is deliberately not a
+                  // landmark itself — only the sections are jump targets, to
+                  // avoid nested landmarks.
+                  child: Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    label: semantics.keyboardGroupLabel,
+                    child: FocusScope(
+                      node: focusScopeNode,
+                      child: _wrapTabBoundary(
+                        CallbackShortcuts(
+                          bindings: {
+                            if (onClose != null)
+                              const SingleActivator(LogicalKeyboardKey.escape):
+                                  onClose!,
+                          },
+                          // Tab traverses the keys as ordinary buttons (and
+                          // out to the next control at the ends); the arrow
+                          // keys are a bonus for 2-D movement across the grid.
+                          child: Shortcuts(
+                            shortcuts: const {
+                              SingleActivator(
+                                LogicalKeyboardKey.arrowLeft,
+                              ): DirectionalFocusIntent(
+                                TraversalDirection.left,
                               ),
+                              SingleActivator(
+                                LogicalKeyboardKey.arrowRight,
+                              ): DirectionalFocusIntent(
+                                TraversalDirection.right,
+                              ),
+                              SingleActivator(LogicalKeyboardKey.arrowUp):
+                                  DirectionalFocusIntent(TraversalDirection.up),
+                              SingleActivator(
+                                LogicalKeyboardKey.arrowDown,
+                              ): DirectionalFocusIntent(
+                                TraversalDirection.down,
+                              ),
+                            },
+                            child: FocusTraversalGroup(
+                              // Sections carry an explicit traversal order
+                              // (numbers, then formula, then submit) via
+                              // FocusTraversalOrder; keys without one fall
+                              // back to reading order within their section.
+                              policy: OrderedTraversalPolicy(),
+                              child: isLandscape
+                                  ? _buildLandscape(
+                                      context,
+                                      style: style,
+                                      semantics: semantics,
+                                      fontSize: fontSize,
+                                      keyHeight: keyHeight,
+                                    )
+                                  : _buildPortrait(
+                                      context,
+                                      style: style,
+                                      semantics: semantics,
+                                      fontSize: fontSize,
+                                      keyHeight: keyHeight,
+                                    ),
                             ),
                           ),
                         ),
@@ -330,15 +287,7 @@ class MathKeyboard extends StatelessWidget {
       ),
     );
 
-    // Provided rather than threaded through every layout widget, because only
-    // the decimal key needs it.
-    return MathKeyboardTheme(
-      style: style,
-      semantics: semantics,
-      decimalSeparator:
-          decimalSeparator ?? MathKeyboardTheme.decimalSeparatorOf(context),
-      child: keyboard,
-    );
+    return keyboard;
   }
 
   /// Lets tab traverse the keys as buttons, but hands focus out of the keyboard
@@ -397,7 +346,7 @@ class MathKeyboard extends StatelessWidget {
     required double keyHeight,
   }) {
     return Padding(
-      padding: padding + style.padding,
+      padding: _keyboardPadding + style.padding,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500),
@@ -434,7 +383,7 @@ class MathKeyboard extends StatelessWidget {
   }) {
     return Padding(
       padding:
-          padding +
+          _keyboardPadding +
           style.padding +
           EdgeInsets.symmetric(horizontal: style.horizontalPadding),
       child: Center(
@@ -456,89 +405,6 @@ class MathKeyboard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Widget that reports about the math keyboard body's bottom inset.
-class _KeyboardBody extends StatefulWidget {
-  const _KeyboardBody({
-    Key? key,
-    this.insetsState,
-    this.slideAnimation,
-    required this.child,
-  }) : super(key: key);
-
-  final MathKeyboardViewInsetsState? insetsState;
-
-  /// The animation for sliding the keyboard.
-  ///
-  /// This is used in the body for reporting fractional sliding progress, i.e.
-  /// reporting a smaller size while sliding.
-  final Animation<double>? slideAnimation;
-
-  final Widget child;
-
-  @override
-  _KeyboardBodyState createState() => _KeyboardBodyState();
-}
-
-class _KeyboardBodyState extends State<_KeyboardBody> {
-  @override
-  void initState() {
-    super.initState();
-
-    widget.slideAnimation?.addListener(_handleAnimation);
-  }
-
-  @override
-  void didUpdateWidget(_KeyboardBody oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.insetsState != widget.insetsState) {
-      _removeInsets(oldWidget.insetsState);
-      _reportInsets(widget.insetsState);
-    }
-
-    if (oldWidget.slideAnimation != widget.slideAnimation) {
-      oldWidget.slideAnimation?.removeListener(_handleAnimation);
-      widget.slideAnimation?.addListener(_handleAnimation);
-    }
-  }
-
-  @override
-  void dispose() {
-    _removeInsets(widget.insetsState);
-    widget.slideAnimation?.removeListener(_handleAnimation);
-
-    super.dispose();
-  }
-
-  void _handleAnimation() {
-    _reportInsets(widget.insetsState);
-  }
-
-  void _removeInsets(MathKeyboardViewInsetsState? insetsState) {
-    if (insetsState == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      widget.insetsState![ObjectKey(this)] = null;
-    });
-  }
-
-  void _reportInsets(MathKeyboardViewInsetsState? insetsState) {
-    if (insetsState == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      final renderBox = context.findRenderObject() as RenderBox;
-      insetsState[ObjectKey(this)] =
-          renderBox.size.height * (widget.slideAnimation?.value ?? 1);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _reportInsets(widget.insetsState);
-    return widget.child;
   }
 }
 
@@ -972,9 +838,7 @@ abstract final class _Keys {
         options: MathOptions(fontSize: fontSize, color: style.foregroundColor),
       );
     }
-    final symbol = label == '.'
-        ? MathKeyboardTheme.decimalSeparatorOf(context).symbol
-        : label;
+    final symbol = label == '.' ? DecimalSeparator.of(context).symbol : label;
     return Text(
       symbol,
       // The size is already resolved; don't let the ambient text scale grow it
@@ -996,7 +860,7 @@ abstract final class _Keys {
   }) {
     if (config.asTex) return semantics.functionLabel(config.label);
     if (config.label == '.') {
-      return MathKeyboardTheme.decimalSeparatorOf(context).symbol;
+      return DecimalSeparator.of(context).symbol;
     }
     return semantics.tokenLabel(config.value);
   }

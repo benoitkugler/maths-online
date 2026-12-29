@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 import 'package:math_keyboard/src/widgets/keyboard_button.dart';
+import 'package:math_keyboard/src/widgets/math_keyboard.dart';
 
 void main() {
   late ExpressionController controller;
@@ -341,8 +342,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       final field = tester.widget<MathField>(find.byType(MathField));
-      expect(field.variables, contains('e'));
-      expect(field.variables, contains('E'));
       expect(field.keyboardVariables, isNot(contains('e')));
       expect(field.keyboardVariables, contains('E'));
 

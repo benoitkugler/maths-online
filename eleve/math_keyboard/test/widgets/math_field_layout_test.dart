@@ -7,11 +7,18 @@ import '../symbol_keys_helper.dart';
 /// Verifies that tall expressions such as fractions stay above the field's
 /// bottom border in a dense [InputDecoration].
 void main() {
-  testWidgets('fraction preview leaves room below the denominator',
-      (WidgetTester tester) async {
+  testWidgets('fraction preview leaves room below the denominator', (
+    WidgetTester tester,
+  ) async {
     final controller = MathFieldEditingController();
     addTearDown(controller.dispose);
-    controller.updateLatex(r'\frac{\Box}{\Box}');
+    final numerator = TeXNode(null);
+    final denominator = TeXNode(null);
+    final root = TeXNode(null);
+    root.children.add(
+      TeXFunction(r'\frac', root, [.braces, .braces], [numerator, denominator]),
+    );
+    controller.updateTree(root);
 
     await tester.pumpWidget(
       MaterialApp(

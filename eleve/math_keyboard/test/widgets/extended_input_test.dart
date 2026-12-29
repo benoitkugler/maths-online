@@ -14,7 +14,7 @@ void main() {
       controller.currentEditingValue(placeholderWhenEmpty: false);
 
   group('extended symbol keys configuration', () {
-    final configs = functionKeyboard
+    final configs = defaultSymbolPageKeys
         .expand((row) => row)
         .whereType<BasicKeyboardButtonConfig>()
         .toList();
@@ -63,16 +63,6 @@ void main() {
   });
 
   group('updateTree', () {
-    test('places the cursor at the requested position', () {
-      final controller = MathFieldEditingController();
-      final root = TeXNode(null)
-        ..children.addAll(const [TeXLeaf('a'), TeXLeaf('b'), TeXLeaf('c')]);
-      controller.updateTree(root, cursorPosition: 1);
-      expect(controller.currentNode.courserPosition, 1);
-      expect(controller.currentNode.children.whereType<Cursor>().length, 1);
-      controller.dispose();
-    });
-
     test('defaults to the end of the root', () {
       final controller = MathFieldEditingController();
       final root = TeXNode(null)
@@ -171,7 +161,7 @@ void main() {
     Future<void> pumpFocusedField(
       WidgetTester tester,
       MathFieldEditingController controller, {
-      List<String> variables = const ['x'],
+      List<String> keyboardVariables = const ['x'],
     }) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -182,8 +172,8 @@ void main() {
             body: MathField(
               autofocus: true,
               controller: controller,
-              variables: variables,
-              symbolKeys: defaultSymbolKeys(variables),
+              keyboardVariables: keyboardVariables,
+              symbolKeys: defaultSymbolKeys(keyboardVariables),
               numberPageKeys: defaultNumberPageKeys,
               symbolPageKeys: defaultSymbolPageKeys,
             ),
@@ -228,46 +218,29 @@ void main() {
       expect(value(controller), '[]');
     });
 
-    testWidgets('an explicit p variable wins over the pi constant', (
-      tester,
-    ) async {
+    testWidgets('letters are inserted with their typed case', (tester) async {
       final controller = MathFieldEditingController();
       addTearDown(controller.dispose);
-      await pumpFocusedField(tester, controller, variables: ['p']);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await pumpFocusedField(tester, controller);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP, character: 'p');
       await tester.pump();
       expect(value(controller), '{p}');
-    });
 
-    testWidgets('p inserts pi when no p variable is provided', (tester) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      await pumpFocusedField(tester, controller, variables: ['x']);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      controller.clear();
       await tester.pump();
-      expect(value(controller), r'{\pi}');
-    });
-
-    testWidgets('exact case match wins over case-insensitive fallback', (
-      tester,
-    ) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      await pumpFocusedField(tester, controller, variables: ['P', 'p']);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-      await tester.pump();
-      expect(value(controller), '{p}');
-    });
-
-    testWidgets('case-insensitive fallback inserts the configured case', (
-      tester,
-    ) async {
-      final controller = MathFieldEditingController();
-      addTearDown(controller.dispose);
-      await pumpFocusedField(tester, controller, variables: ['P']);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP, character: 'P');
       await tester.pump();
       expect(value(controller), '{P}');
+    });
+
+    testWidgets('accepts a letter outside keyboardVariables', (tester) async {
+      final controller = MathFieldEditingController();
+      addTearDown(controller.dispose);
+      await pumpFocusedField(tester, controller);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ, character: 'q');
+      await tester.pump();
+      expect(value(controller), '{q}');
     });
   });
 }
