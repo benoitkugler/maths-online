@@ -29,7 +29,7 @@ void main() {
     });
 
     test('compounds round-trip', () {
-      final cases = ['{ 1 ; 2 }', '( 1 ; 2 )', ']2;4[', '[ -inf ; 3 ['];
+      final cases = ['{}', '{ 1 ; 2 }', '( 1 ; 2 )', ']2;4[', '[ -inf ; 3 ['];
       for (final input in cases) {
         controller.setExpression(input);
         expect(

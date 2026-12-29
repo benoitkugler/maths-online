@@ -125,7 +125,12 @@ class MathSet extends Compound {
   final List<Expr> items;
 
   @override
-  String serialize() => '{ ${items.map((e) => e.serialize()).join(' ; ')} }';
+  String serialize() {
+    if (items.isEmpty) {
+      return '{}';
+    }
+    return '{ ${items.map((e) => e.serialize()).join(' ; ')} }';
+  }
 
   @override
   List<Expr> expressions() => items;

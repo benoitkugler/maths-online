@@ -130,15 +130,29 @@ func (f ExpressionFieldBlock) setupValidator(*ex.RandomParameters) (validator, e
 		return nil, errors.New("L'aide aux fractions n'est utilisable que pour une expression simple.")
 	}
 
+	var next validator
 	switch f.ComparisonLevel {
 	case AsLinearEquation:
 		if !isExpr {
 			return nil, errors.New("Une expression simple est attendue pour une équation cartésienne.")
 		}
-		return linearEquationValidator{expr: asExpr}, nil
+		next = linearEquationValidator{expr: asExpr}
 	default:
-		return noOpValidator{}, nil
+		next = noOpValidator{}
 	}
+	return withDartSupport(expr, next)
+}
+
+func parseExprs(exprs ...string) (ex.Vector, error) {
+	out := make(ex.Vector, len(exprs))
+	for i, s := range exprs {
+		expr, err := ex.Parse(s)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = expr
+	}
+	return out, nil
 }
 
 type RadioFieldBlock struct {
@@ -451,7 +465,18 @@ func (vt VariationTableFieldBlock) instantiate(params ex.Vars, ID int) (instance
 }
 
 func (fp VariationTableFieldBlock) setupValidator(params *ex.RandomParameters) (validator, error) {
-	return fp.Answer.setupValidator(params)
+	next, err := fp.Answer.setupValidator(params)
+	if err != nil {
+		return nil, err
+	}
+	exprs := make([]string, 0, len(fp.Answer.Xs)+len(fp.Answer.Fxs))
+	exprs = append(exprs, fp.Answer.Xs...)
+	exprs = append(exprs, fp.Answer.Fxs...)
+	compound, err := parseExprs(exprs...)
+	if err != nil {
+		return nil, err
+	}
+	return withDartSupport(compound, next)
 }
 
 type SignTableFieldBlock struct {
@@ -467,7 +492,15 @@ func (vt SignTableFieldBlock) instantiate(params ex.Vars, ID int) (instance, err
 }
 
 func (fp SignTableFieldBlock) setupValidator(params *ex.RandomParameters) (validator, error) {
-	return fp.Answer.setupValidator(params)
+	next, err := fp.Answer.setupValidator(params)
+	if err != nil {
+		return nil, err
+	}
+	compound, err := parseExprs(fp.Answer.Xs...)
+	if err != nil {
+		return nil, err
+	}
+	return withDartSupport(compound, next)
 }
 
 type FunctionPointsFieldBlock struct {
@@ -553,7 +586,30 @@ func (tf TreeFieldBlock) instantiate(params ex.Vars, ID int) (instance, error) {
 }
 
 func (tf TreeFieldBlock) setupValidator(params *ex.RandomParameters) (validator, error) {
-	return tf.Answer.setupValidator(params)
+	next, err := tf.Answer.setupValidator(params)
+	if err != nil {
+		return nil, err
+	}
+
+	var probabilities []string
+	var collect func(TreeNodeAnswer)
+	collect = func(node TreeNodeAnswer) {
+		probabilities = append(probabilities, node.Probabilities...)
+		for _, child := range node.Children {
+			collect(child)
+		}
+	}
+	collect(tf.Answer.AnswerRoot)
+	if len(probabilities) == 0 {
+		// A leaf tree has no ExpressionFieldW, so there is nothing for the
+		// Dart compatibility wrapper to validate.
+		return next, nil
+	}
+	compound, err := parseExprs(probabilities...)
+	if err != nil {
+		return nil, err
+	}
+	return withDartSupport(compound, next)
 }
 
 type TableFieldBlock struct {

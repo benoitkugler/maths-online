@@ -84,6 +84,12 @@ void main() {
         'b',
       ]);
 
+      final emptySet = parseServerCompound('{}');
+      expect(emptySet, isA<MathSet>());
+      expect(emptySet.serialize(), '{}');
+      expect(emptySet.expressions(), isEmpty);
+      expect(parseServerCompound(emptySet.serialize()).serialize(), '{}');
+
       final indexedSet = parseServerCompound('{a_1;b_2}');
       expect(indexedSet.serialize(), '{ a_1  ; b_2  }');
 
@@ -218,7 +224,13 @@ void main() {
     });
 
     test('compounds round-trip through TeXNode', () {
-      final cases = ['{ 1 ; x^2 }', '( 1 ; 2 ; 3 )', ']2;4[', '[ -inf ; 3 ['];
+      final cases = [
+        '{}',
+        '{ 1 ; x^2 }',
+        '( 1 ; 2 ; 3 )',
+        ']2;4[',
+        '[ -inf ; 3 [',
+      ];
       for (final input in cases) {
         final back = teXNodeToCompound(toTeX(input));
         expect(
@@ -227,6 +239,13 @@ void main() {
           reason: input,
         );
       }
+    });
+
+    test('empty vectors remain unsupported in the TeX reader', () {
+      expect(
+        () => teXNodeToCompound(toTeX('()')),
+        throwsA(isA<UnsupportedExpressionError>()),
+      );
     });
 
     test('unsupported constructs are rejected', () {

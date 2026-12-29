@@ -160,6 +160,40 @@ type noOpValidator struct{}
 
 func (noOpValidator) validate(vars expression.Vars) error { return nil }
 
+var errEmptyDartExpression = errors.New("L'expression est vide.")
+
+func dartSupportError(expr string) error {
+	return fmt.Errorf("L'expression %s n'est pas compatible avec le clavier mathématique.", expr)
+}
+
+// withDartSupport rejects unsupported authoring expressions immediately and
+// checks again after parameter substitution, which may introduce new nodes.
+func withDartSupport(compound expression.Compound, next validator) (validator, error) {
+	if compound == nil {
+		return nil, errEmptyDartExpression
+	}
+	if !expression.IsDartSupported(compound) {
+		return nil, dartSupportError(compound.String())
+	}
+	return dartSupportedValidator{compound: compound, next: next}, nil
+}
+
+type dartSupportedValidator struct {
+	compound expression.Compound
+	next     validator
+}
+
+func (v dartSupportedValidator) validate(vars expression.Vars) error {
+	for _, expr := range v.compound.Expressions() {
+		instantiated := expr.Copy()
+		instantiated.Substitute(vars)
+		if !instantiated.IsDartSupported() {
+			return dartSupportError(instantiated.String())
+		}
+	}
+	return v.next.validate(vars)
+}
+
 type parsedCoord struct {
 	X, Y *expression.Expr
 }

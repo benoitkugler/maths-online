@@ -297,9 +297,6 @@ class _Reader {
       }
       items.add(_parseAdditive());
     }
-    if (items.isEmpty) {
-      throw const UnsupportedExpressionError('Empty set');
-    }
     return MathSet(items);
   }
 

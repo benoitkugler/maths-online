@@ -48,6 +48,9 @@ func TestParseCompound(t *testing.T) {
 		{ // invalid set
 			"{2; a", nil, true,
 		},
+		{ // empty set
+			"{}", Set(nil), false,
+		},
 		{ // set with simple entries
 			"{2; a; b}", Set{mustParse(t, "2"), mustParse(t, "a"), mustParse(t, "b")}, false,
 		},
@@ -89,6 +92,19 @@ func TestParseCompound(t *testing.T) {
 		if !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("ParseCompound(%s) = %v, want %v", tt.expr, got, tt.want)
 		}
+	}
+}
+
+func TestEmptySetStringRoundTrip(t *testing.T) {
+	compound, err := ParseCompound("{}")
+	tu.AssertNoErr(t, err)
+	if got := compound.String(); got != "{}" {
+		t.Fatalf("empty set String() = %q, want %q", got, "{}")
+	}
+	reparsed, err := ParseCompound(compound.String())
+	tu.AssertNoErr(t, err)
+	if !AreCompoundsEquivalent(compound, reparsed, Strict) {
+		t.Fatal("empty set did not round-trip")
 	}
 }
 

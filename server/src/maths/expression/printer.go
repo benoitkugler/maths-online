@@ -465,8 +465,10 @@ func (op operator) serialize(left, right *Expr) string {
 		}
 		return fmt.Sprintf("%s - %s", leftCode, rightCode)
 	case mult:
-		// check for implicit multiplication
-		if shouldOmitTimes(left, rightHasParenthesis, right) {
+		// Keep an explicit multiplication when omitting it would make the
+		// serialized expression fail to round-trip through the Go parser.
+		if shouldOmitTimes(left, rightHasParenthesis, right) &&
+			!implicitMultiplicationRoundTripFails(left, right, leftCode, rightCode) {
 			return fmt.Sprintf(`%s%s`, leftCode, rightCode)
 		}
 		return fmt.Sprintf(`%s * %s`, leftCode, rightCode)
@@ -481,6 +483,50 @@ func (op operator) serialize(left, right *Expr) string {
 	default:
 		panic(exhaustiveOperatorSwitch)
 	}
+}
+
+// implicitMultiplicationRoundTripFails reports whether removing * would make
+// the Go parser read a different expression or reject the serialized text.
+func implicitMultiplicationRoundTripFails(left, right *Expr, leftCode, rightCode string) bool {
+	if !isSimpleSerializationExpr(left) || !isSimpleSerializationExpr(right) {
+		return false
+	}
+	parsed, err := Parse(leftCode + rightCode)
+	if err != nil {
+		return true
+	}
+	if !isSimpleSerializationExpr(parsed) {
+		return true
+	}
+	original := &Expr{atom: mult, left: left, right: right}
+	return !original.equals(parsed)
+}
+
+// isSimpleSerializationExpr limits the round-trip comparison to atom types
+// whose String methods are safe during serialization. Complex atoms are left
+// to their existing serialization paths.
+func isSimpleSerializationExpr(expr *Expr) bool {
+	if expr == nil {
+		return true
+	}
+	switch atom := expr.atom.(type) {
+	case Number, Variable:
+	case constant:
+		if atom == invalidConstant {
+			return false
+		}
+	case operator:
+		if atom == invalidOperator {
+			return false
+		}
+	case function:
+		if atom == invalidFn {
+			return false
+		}
+	default:
+		return false
+	}
+	return isSimpleSerializationExpr(expr.left) && isSimpleSerializationExpr(expr.right)
 }
 
 // left and right are assumed not to be nil

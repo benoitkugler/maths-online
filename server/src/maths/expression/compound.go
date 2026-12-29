@@ -136,6 +136,9 @@ func (pr *parser) parseSet() (Set, error) {
 func (set Set) Expressions() []*Expr { return set }
 
 func (set Set) String() string {
+	if len(set) == 0 {
+		return "{}"
+	}
 	chunks := make([]string, len(set))
 	for i, expr := range set {
 		chunks[i] = expr.String()
