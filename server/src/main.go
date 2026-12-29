@@ -307,6 +307,10 @@ func serveEleveApp(c echo.Context) error {
 	return c.File("static/eleve/index.html")
 }
 
+func serveExpressionPreviewApp(c echo.Context) error {
+	return c.File("static/expression_preview/index.html")
+}
+
 func setupRoutes(e *echo.Echo, db *sql.DB,
 	tvc *trivial.Controller, edit *editor.Controller,
 	tc *teacher.Controller, home *homework.Controller,
@@ -326,6 +330,10 @@ func setupRoutes(e *echo.Echo, db *sql.DB,
 	e.GET("/test-eleve", serveEleveApp, noCache)
 	e.GET("/test-eleve/", serveEleveApp, noCache)
 	e.Group("/test-eleve/*", middleware.Gzip(), cacheStatic).Static("/*", "static/eleve")
+
+	e.GET("/app/preview/expressions", serveExpressionPreviewApp, noCache)
+	e.GET("/app/preview/expressions/", serveExpressionPreviewApp, noCache)
+	e.Group("/app/preview/expressions/*", middleware.Gzip(), cacheStatic).Static("/*", "static/expression_preview")
 
 	e.GET("/prof-loopback-app", serveProfLoopbackApp, cacheIframe)
 	e.GET("/prof-loopback-app/", serveProfLoopbackApp, cacheIframe)
