@@ -123,9 +123,16 @@ void main() {
         'x ^ 2',
         'x_i ',
       ];
-      expect(expressionSymbolKeys, hasLength(expected.length));
-      for (var i = 0; i < expressionSymbolKeys.length; i++) {
-        final config = expressionSymbolKeys[i];
+      // Generic power/subscript templates moved to the second symbol-page row.
+      final configs = [
+        ...expressionSymbolKeys,
+        ...expressionSymbolPageKeys[1]
+            .whereType<BasicKeyboardButtonConfig>()
+            .skip(2),
+      ];
+      expect(configs, hasLength(expected.length));
+      for (var i = 0; i < configs.length; i++) {
+        final config = configs[i];
         final ct = ExpressionController(() {});
         addTearDown(ct.mathController.dispose);
         // Generic power/subscript templates attach to a preceding variable.
@@ -190,7 +197,7 @@ void main() {
       expect(expressionSymbolPageKeys, hasLength(5));
       expect(expressionSymbolPageKeys.map((row) => row.length), [
         6,
-        2,
+        4,
         6,
         3,
         4,
@@ -209,7 +216,7 @@ void main() {
         r'\sin^{-1}(',
         r'\tan^{-1}(',
       ]);
-      expect(values(1), [r'\sqrt', r'\log_']);
+      expect(values(1), [r'\sqrt', r'\log_', '^', '_']);
       expect(values(2), ['(', ')', r'\{', r'\}', '[', ']']);
       expect(values(3), ['!', ';', '{e}']);
 

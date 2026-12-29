@@ -70,18 +70,6 @@ final expressionSymbolKeys = <BasicKeyboardButtonConfig>[
     asTex: true,
   ),
   const BasicKeyboardButtonConfig(label: r'\pi', value: r'{\pi}', asTex: true),
-  const BasicKeyboardButtonConfig(
-    label: r'\Box^{\Box}',
-    value: '^',
-    args: [.braces],
-    asTex: true,
-  ),
-  const BasicKeyboardButtonConfig(
-    label: r'\Box_{\Box}',
-    value: '_',
-    args: [.braces],
-    asTex: true,
-  ),
 ];
 
 /// Explicit rows for the numbers page (no fraction here: [expressionSymbolKeys]
@@ -95,6 +83,7 @@ final expressionNumberPageKeys = <List<KeyboardButtonConfig>>[
       label: '×',
       value: r'\cdot',
       keyboardCharacters: ['*'],
+      flex: 4,
     ),
   ],
   [
@@ -182,6 +171,18 @@ final expressionSymbolPageKeys = <List<KeyboardButtonConfig>>[
       value: r'\log_',
       asTex: true,
       args: [.braces, .parentheses],
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\Box^{\Box}',
+      value: '^',
+      args: [.braces],
+      asTex: true,
+    ),
+    const BasicKeyboardButtonConfig(
+      label: r'\Box_{\Box}',
+      value: '_',
+      args: [.braces],
+      asTex: true,
     ),
   ],
   [
