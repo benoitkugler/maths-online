@@ -1,17 +1,15 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
-import 'package:intl/number_symbols_data.dart';
 
 /// A decimal separator a math field can display.
 ///
-/// These are the two decimal markers SI and ISO recognize. The separator only
+/// These are the two decimal markers used by the app. The separator only
 /// affects what a field displays and announces; the TeX a field reports always
 /// uses the canonical `.`.
 enum DecimalSeparator {
   /// The dot used by e.g. `en`, and the canonical separator in TeX values.
   dot('.'),
 
-  /// The comma used by e.g. `de`.
+  /// The comma used by e.g. `fr`.
   comma(',');
 
   const DecimalSeparator(this.symbol);
@@ -19,32 +17,20 @@ enum DecimalSeparator {
   /// The character that is displayed.
   final String symbol;
 
-  /// The separator of the current locale, or [dot] if it uses neither of these.
+  /// The separator of the current locale, or [dot] for unsupported locales.
   ///
   /// The [context] is used for a dependency on [Localizations]. See
-  /// [fromLocale] for the mapping.
+  /// [fromLocale] for the app-specific mapping.
   static DecimalSeparator of(BuildContext context) =>
       fromLocale(Localizations.localeOf(context));
 
-  /// The separator of [locale], or [dot] if it uses neither of these.
+  /// The separator for the app's supported locales.
   ///
-  /// Note that a handful of locales (`ar_EG`, `fa`, `ps`) use the Arabic
-  /// decimal separator, and fall back to [dot] here.
-  static DecimalSeparator fromLocale(Locale locale) {
-    final symbol =
-        numberFormatSymbols[Intl.verifiedLocale(
-              '${locale.languageCode}_${locale.countryCode}',
-              NumberFormat.localeExists,
-              // Intl throws for locales it does not know unless we opt out.
-              onFailure: (_) => null,
-            )]
-            ?.DECIMAL_SEP;
-
-    return values.firstWhere(
-      (value) => value.symbol == symbol,
-      orElse: () => dot,
-    );
-  }
+  /// French uses a comma, English uses a dot, and unsupported locales fall
+  /// back to [dot]. Only the language code is needed; country codes do not
+  /// affect this app-specific mapping.
+  static DecimalSeparator fromLocale(Locale locale) =>
+      locale.languageCode == 'fr' ? comma : dot;
 
   /// Rewrites the canonical `.` decimal separators in [tex] to this separator.
   ///

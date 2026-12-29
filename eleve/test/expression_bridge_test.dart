@@ -230,16 +230,45 @@ void main() {
     });
 
     test('unsupported constructs are rejected', () {
+      TeXNode leafNode(String expression) =>
+          TeXNode(null)..children.add(TeXLeaf(expression));
+
+      TeXNode functionRoot(
+        String expression,
+        List<TeXArg> args,
+        List<TeXNode> argNodes,
+      ) {
+        final root = TeXNode(null);
+        root.children.add(TeXFunction(expression, root, args, argNodes));
+        return root;
+      }
+
+      final cubeRoot = functionRoot(
+        r'\sqrt',
+        [.brackets, .braces],
+        [leafNode('3'), leafNode('x')],
+      );
+      final unsupportedLog = functionRoot(
+        r'\log_',
+        [.braces, .parentheses],
+        [
+          TeXNode(null)..children.addAll(const [TeXLeaf('1'), TeXLeaf('0')]),
+          leafNode('x'),
+        ],
+      );
+      final invalidVariable = TeXNode(null)
+        ..children.add(const TeXLeaf('{xy}'));
+
       expect(
-        () => teXNodeToCompound(parseTeXToNode(r'\sqrt[3]{x}')),
+        () => teXNodeToCompound(cubeRoot),
         throwsA(isA<UnsupportedExpressionError>()),
       );
       expect(
-        () => teXNodeToCompound(parseTeXToNode(r'\log_{10}(x)')),
+        () => teXNodeToCompound(unsupportedLog),
         throwsA(isA<UnsupportedExpressionError>()),
       );
       expect(
-        () => teXNodeToCompound(parseTeXToNode('{xy}')),
+        () => teXNodeToCompound(invalidVariable),
         throwsA(isA<UnsupportedExpressionError>()),
       );
     });

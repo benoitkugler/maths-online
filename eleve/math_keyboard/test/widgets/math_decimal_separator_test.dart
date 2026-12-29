@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:math_keyboard/math_keyboard.dart';
 import '../symbol_keys_helper.dart';
@@ -13,10 +12,15 @@ void main() {
 
   Widget app({required Widget child, Locale locale = const Locale('en')}) {
     return MaterialApp(
-      locale: locale,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('en'), Locale('de'), Locale('fr')],
-      home: Scaffold(body: child),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: locale,
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 
@@ -44,10 +48,6 @@ void main() {
 
   test('locale maps to the expected separator', () {
     expect(
-      DecimalSeparator.fromLocale(const Locale('de')),
-      DecimalSeparator.comma,
-    );
-    expect(
       DecimalSeparator.fromLocale(const Locale('fr')),
       DecimalSeparator.comma,
     );
@@ -63,50 +63,65 @@ void main() {
 
   testWidgets('keyboard uses the locale separator', (tester) async {
     pinPortrait(tester);
-    await tester.pumpWidget(
-      app(
-        locale: const Locale('de'),
-        child: MathKeyboard(
-          controller: MathFieldEditingController(),
-          symbolKeys: defaultSymbolKeys(),
-          numberPageKeys: defaultNumberPageKeys,
-          symbolPageKeys: defaultSymbolPageKeys,
+    for (final (locale, symbol) in [
+      (const Locale('fr'), ','),
+      (const Locale('en'), '.'),
+    ]) {
+      final controller = MathFieldEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        app(
+          locale: locale,
+          child: MathKeyboard(
+            controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
-      ),
-    );
-    expect(decimalKeyLabel(tester), ',');
+      );
+      expect(decimalKeyLabel(tester), symbol);
+    }
   });
 
   testWidgets('field displays and speaks the locale separator', (tester) async {
     pinPortrait(tester);
-    final controller = MathFieldEditingController();
-    addTearDown(controller.dispose);
     final handle = tester.ensureSemantics();
 
-    await tester.pumpWidget(
-      app(
-        locale: const Locale('de'),
-        child: MathField(
-          controller: controller,
-          symbolKeys: defaultSymbolKeys(),
-          numberPageKeys: defaultNumberPageKeys,
-          symbolPageKeys: defaultSymbolPageKeys,
+    for (final (locale, symbol) in [
+      (const Locale('fr'), ','),
+      (const Locale('en'), '.'),
+    ]) {
+      final controller = MathFieldEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        app(
+          locale: locale,
+          child: MathField(
+            controller: controller,
+            symbolKeys: defaultSymbolKeys(),
+            numberPageKeys: defaultNumberPageKeys,
+            symbolPageKeys: defaultSymbolPageKeys,
+          ),
         ),
-      ),
-    );
-    await typeOnePointFive(tester, controller);
+      );
+      await typeOnePointFive(tester, controller);
 
-    expect(
-      tester
-          .widgetList<RichText>(find.byType(RichText))
-          .map((widget) => widget.text.toPlainText()),
-      ['1', ',', '5'],
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Math field')).value,
-      '1,5',
-    );
-    expect(controller.currentEditingValue(placeholderWhenEmpty: false), '1.5');
+      expect(
+        tester
+            .widgetList<RichText>(find.byType(RichText))
+            .map((widget) => widget.text.toPlainText()),
+        ['1', symbol, '5'],
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Math field')).value,
+        '1${symbol}5',
+      );
+      expect(
+        controller.currentEditingValue(placeholderWhenEmpty: false),
+        '1.5',
+      );
+    }
     handle.dispose();
   });
 
